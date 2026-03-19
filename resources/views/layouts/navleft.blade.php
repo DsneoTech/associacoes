@@ -76,17 +76,21 @@ Associado
 
 
 <li class="bold">
-<a class="collapsible-header waves-effect">
-<i class="material-icons">directions_car</i>
-Marca Veículo
-</a>
+    <a class="collapsible-header waves-effect">
+        <i class="material-icons">directions_car</i>
+        Marca Veículo
+    </a>
 
-<div class="collapsible-body">
-<ul>
-<li><a href="#">Cadastrar</a></li>
-<li><a href="#">Listar</a></li>
-</ul>
-</div>
+    <div class="collapsible-body">
+        <ul>
+            <li>
+                <a href="{{ route('marca.create') }}">Cadastrar</a>
+            </li>
+            <li>
+                <a href="{{ route('marca.index') }}">Listar</a>
+            </li>
+        </ul>
+    </div>
 </li>
 
 

@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 
 class Marca extends Model
 {
-
     protected $table = 'tb_MarcaVeiculo';
 
     protected $primaryKey = 'idMarcaVeiculo';
@@ -18,9 +17,11 @@ class Marca extends Model
         'Status'
     ];
 
+    /**
+     * Relacionamento com modelos
+     */
     public function modelos()
     {
-        return $this->hasMany(Modelo::class,'idMarcaVeiculo','idMarcaVeiculo');
+        return $this->hasMany(Modelo::class, 'idMarcaVeiculo', 'idMarcaVeiculo');
     }
-
 }

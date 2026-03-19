@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PessoaController;
 use App\Http\Controllers\ModeloController;
+use App\Http\Controllers\MarcaController;
 
 /*
 |--------------------------------------------------------------------------
@@ -75,4 +76,23 @@ Route::middleware('auth')->prefix('modelo')->group(function () {
 
     Route::get('/undo/{id}', [ModeloController::class,'undo'])->name('modelo.undo');
 
+});
+
+Route::prefix('marca')->name('marca.')->group(function () {
+
+    Route::get('/', [MarcaController::class, 'index'])->name('index');
+
+    Route::get('/create', [MarcaController::class, 'create'])->name('create');
+    Route::post('/', [MarcaController::class, 'store'])->name('store');
+
+    Route::get('/{id}/edit', [MarcaController::class, 'edit'])->name('edit');
+    Route::put('/{id}', [MarcaController::class, 'update'])->name('update');
+
+    Route::delete('/{id}', [MarcaController::class, 'destroy'])->name('destroy');
+
+    Route::get('/{id}', [MarcaController::class, 'show'])->name('show');
+
+    Route::get('/search', [MarcaController::class, 'search'])->name('search');
+
+    Route::patch('/{id}/ativar', [MarcaController::class, 'activate'])->name('activate');
 });
