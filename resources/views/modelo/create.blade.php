@@ -2,76 +2,85 @@
 
 @section('content')
 
-<div class="row">
+<div class="container">
 
-<div class="col s12">
-<h5>Cadastrar modelo</h5>
-<p>Aqui você pode cadastrar um novo modelo de veículo.</p>
-</div>
+    <h4>Cadastrar modelo</h4>
+    <p>Cadastre um novo modelo de veículo.</p>
 
-<form method="POST" action="{{ route('modelo.store') }}">
-@csrf
+    <div class="card-panel">
 
-<div class="col s12">
-<div class="card-panel">
+        <form method="POST" action="{{ route('modelo.store') }}">
+            @csrf
 
-<h5>Dados</h5>
+            <div class="row">
 
-<div class="row">
+                {{-- MARCA --}}
+                <div class="input-field col s12 m6">
+                    <select name="idbrandvehicle" required>
+                        <option value="" disabled {{ old('idbrandvehicle') ? '' : 'selected' }}>
+                            Selecione a marca
+                        </option>
 
-<div class="input-field col s12 m6">
+                        @foreach($marcas as $marca)
+                            <option 
+                                value="{{ $marca->idMarcaVeiculo }}"
+                                {{ old('idbrandvehicle') == $marca->idMarcaVeiculo ? 'selected' : '' }}
+                            >
+                                {{ $marca->Descricao }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <label>Marca *</label>
 
-<select name="idbrandvehicle" required>
-<option value="" disabled selected>Selecione a marca</option>
+                    @error('idbrandvehicle')
+                        <span class="red-text">{{ $message }}</span>
+                    @enderror
+                </div>
 
-@foreach($marcas as $marca)
-<option value="{{ $marca->idMarcaVeiculo }}">
-{{ $marca->Descricao }}
-</option>
-@endforeach
+                {{-- DESCRIÇÃO --}}
+                <div class="input-field col s12 m6">
+                    <input 
+                        type="text" 
+                        id="description" 
+                        name="description"
+                        value="{{ old('description') }}"
+                        required
+                    >
+                    <label for="description">Descrição *</label>
 
-</select>
+                    @error('description')
+                        <span class="red-text">{{ $message }}</span>
+                    @enderror
+                </div>
 
-<label>Marca *</label>
+            </div>
 
-</div>
+            <div class="row">
+                <div class="col s12 right-align">
 
-<div class="input-field col s12 m6">
+                    <a href="{{ route('modelo.list') }}" class="btn grey">
+                        <i class="material-icons left">arrow_back</i>
+                        Voltar
+                    </a>
 
-<input type="text" id="description" name="description" required>
-<label for="description">Descrição *</label>
+                    <button type="submit" class="btn green">
+                        <i class="material-icons left">check</i>
+                        Cadastrar
+                    </button>
 
-</div>
+                </div>
+            </div>
 
-</div>
+        </form>
 
-</div>
-</div>
-
-<div class="col s12">
-<div class="card-panel">
-
-<p>* Campos obrigatórios</p>
-
-<button type="submit" class="btn waves-effect waves-light btn-large green right">
-<i class="material-icons left">done</i>
-Cadastrar
-</button>
-
-</div>
-</div>
-
-</form>
+    </div>
 
 </div>
 
 <script>
-
 document.addEventListener('DOMContentLoaded', function() {
-var elems = document.querySelectorAll('select');
-M.FormSelect.init(elems);
+    M.FormSelect.init(document.querySelectorAll('select'));
 });
-
 </script>
 
 @endsection

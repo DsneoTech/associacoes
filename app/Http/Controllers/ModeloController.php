@@ -3,12 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Services\ModeloService;
+use App\Models\Marca;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class ModeloController extends Controller
 {
-
     private $service;
 
     public function __construct(ModeloService $service)
@@ -16,82 +15,131 @@ class ModeloController extends Controller
         $this->service = $service;
     }
 
-    public function index()
+    /**
+     * Listagem com filtro + paginação + AJAX
+     */
+    public function index(Request $request)
     {
-        $modelos = $this->service->listar();
+        $filters = [
+            'search' => $request->get('search'),
+        ];
 
-        return view('modelo.list', compact('modelos'));
+        $modelos = $this->service->listar($filters, 10);
+
+        // 🔥 AJAX (igual marca)
+        if ($request->ajax()) {
+            return view('modelo.partials.table', compact('modelos', 'filters'));
+        }
+
+        return view('modelo.list', compact('modelos', 'filters'));
     }
 
+    /**
+     * Form create
+     */
     public function create()
     {
-        $marcas = DB::table('tb_MarcaVeiculo')
-            ->where('Status',1)
+        $marcas = Marca::where('Status',1)
             ->orderBy('Descricao')
             ->get();
 
         return view('modelo.create', compact('marcas'));
     }
 
+    /**
+     * Salvar
+     */
     public function store(Request $request)
     {
-
-        $this->service->criar([
-            'Descricao' => $request->description,
-            'idMarcaVeiculo' => $request->idbrandvehicle,
-            'Status' => 1
+        $request->validate([
+            'description' => 'required|string|max:255',
+            'idbrandvehicle' => 'required|exists:tb_MarcaVeiculo,idMarcaVeiculo'
         ]);
 
-        return redirect()->route('modelo.list');
+        $this->service->criar($request->all());
+
+        return redirect()
+            ->route('modelo.list')
+            ->with('success', 'Modelo cadastrado com sucesso!');
     }
 
+    /**
+     * Visualizar
+     */
     public function show($id)
     {
-
         $modelo = $this->service->buscar($id);
+
+        if (!$modelo) {
+            return redirect()->route('modelo.list')
+                ->with('error', 'Modelo não encontrado');
+        }
 
         return view('modelo.show', compact('modelo'));
     }
 
+    /**
+     * Form edit
+     */
     public function edit($id)
     {
-
         $modelo = $this->service->buscar($id);
 
-        $marcas = DB::table('tb_MarcaVeiculo')
-            ->where('Status',1)
+        if (!$modelo) {
+            return redirect()->route('modelo.list')
+                ->with('error', 'Modelo não encontrado');
+        }
+
+        $marcas = Marca::where('Status',1)
             ->orderBy('Descricao')
             ->get();
 
         return view('modelo.edit', compact('modelo','marcas'));
     }
 
+    /**
+     * Atualizar
+     */
     public function update(Request $request, $id)
     {
-
-        $this->service->atualizar([
-            'idModeloVeiculo' => $id,
-            'Descricao' => $request->description,
-            'idMarcaVeiculo' => $request->idbrandvehicle
+        $request->validate([
+            'description' => 'required|string|max:255',
+            'idbrandvehicle' => 'required|exists:tb_MarcaVeiculo,idMarcaVeiculo'
         ]);
 
-        return redirect()->route('modelo.list');
+        $modelo = $this->service->atualizar($id, $request->all());
+
+        if (!$modelo) {
+            return redirect()->route('modelo.list')
+                ->with('error', 'Modelo não encontrado');
+        }
+
+        return redirect()
+            ->route('modelo.list')
+            ->with('success', 'Modelo atualizado com sucesso!');
     }
 
+    /**
+     * Soft delete
+     */
     public function delete($id)
     {
-
         $this->service->deletar($id);
 
-        return redirect()->route('modelo.list');
+        return redirect()
+            ->route('modelo.list')
+            ->with('success', 'Modelo desativado com sucesso!');
     }
 
+    /**
+     * Undo delete
+     */
     public function undo($id)
     {
-
         $this->service->desfazer($id);
 
-        return redirect()->route('modelo.list');
+        return redirect()
+            ->route('modelo.list')
+            ->with('success', 'Ação desfeita!');
     }
-
 }

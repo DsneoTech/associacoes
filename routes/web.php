@@ -6,6 +6,8 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PessoaController;
 use App\Http\Controllers\ModeloController;
 use App\Http\Controllers\MarcaController;
+use App\Http\Controllers\SubRubricaController;
+use App\Http\Controllers\RubricaController;
 
 /*
 |--------------------------------------------------------------------------
@@ -70,7 +72,7 @@ Route::middleware('auth')->prefix('modelo')->group(function () {
 
     Route::get('/editar/{id}', [ModeloController::class,'edit'])->name('modelo.edit');
 
-    Route::post('/update/{id}', [ModeloController::class,'update'])->name('modelo.update');
+    Route::put('/update/{id}', [ModeloController::class,'update'])->name('modelo.update');
 
     Route::get('/excluir/{id}', [ModeloController::class,'delete'])->name('modelo.delete');
 
@@ -95,4 +97,43 @@ Route::prefix('marca')->name('marca.')->group(function () {
     Route::get('/search', [MarcaController::class, 'search'])->name('search');
 
     Route::patch('/{id}/ativar', [MarcaController::class, 'activate'])->name('activate');
+});
+
+Route::middleware('auth')->prefix('subrubrica')->group(function () {
+
+    Route::get('/', [SubRubricaController::class, 'index'])->name('subrubrica.list');
+
+    Route::get('/criar', [SubRubricaController::class, 'create'])->name('subrubrica.create');
+
+    Route::post('/salvar', [SubRubricaController::class, 'store'])->name('subrubrica.store');
+
+    Route::get('/visualizar/{id}', [SubRubricaController::class, 'show'])->name('subrubrica.show');
+
+    Route::get('/editar/{id}', [SubRubricaController::class, 'edit'])->name('subrubrica.edit');
+
+    Route::put('/update/{id}', [SubRubricaController::class, 'update'])->name('subrubrica.update');
+
+    Route::delete('/excluir/{id}', [SubRubricaController::class, 'destroy'])->name('subrubrica.destroy');
+
+    Route::put('/ativar/{id}', [SubRubricaController::class, 'ativar'])->name('subrubrica.ativar');
+});
+
+Route::prefix('rubrica')->group(function () {
+
+    Route::get('/', [RubricaController::class, 'index'])->name('rubrica.list');
+
+    Route::get('/criar', [RubricaController::class, 'create'])->name('rubrica.create');
+
+    Route::post('/store', [RubricaController::class, 'store'])->name('rubrica.store');
+
+    Route::get('/edit/{id}', [RubricaController::class, 'edit'])->name('rubrica.edit');
+
+    Route::put('/update/{id}', [RubricaController::class, 'update'])->name('rubrica.update');
+
+    Route::delete('/delete/{id}', [RubricaController::class, 'delete'])->name('rubrica.delete');
+
+    Route::put('/undo/{id}', [RubricaController::class, 'undo'])->name('rubrica.undo');
+
+    Route::get('/show/{id}', [RubricaController::class, 'show'])->name('rubrica.show');
+    
 });

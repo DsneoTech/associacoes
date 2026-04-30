@@ -2,85 +2,77 @@
 
 @section('content')
 
-<div class="row">
+<div class="container">
 
-<div class="col s12">
-<h5>Editar modelo</h5>
-<p>Aqui você pode editar as informações do modelo de veículo.</p>
-</div>
+    <h4>Editar modelo</h4>
+    <p>Atualize as informações do modelo.</p>
 
-<form method="POST" action="{{ route('modelo.update',$modelo->idModeloVeiculo) }}">
-@csrf
+    <div class="card-panel">
 
-<div class="col s12">
-<div class="card-panel">
+        <form method="POST" action="{{ route('modelo.update',$modelo->idModeloVeiculo) }}">
+            @csrf
+            @method('PUT')
 
-<h5>Dados</h5>
+            <div class="row">
 
-<div class="row">
+                {{-- MARCA --}}
+                <div class="input-field col s12 m6">
+                    <select name="idbrandvehicle" required>
 
-<div class="input-field col s12 m6">
+                        <option value="">Selecione a marca</option>
 
-<select name="idbrandvehicle" required>
+                        @foreach($marcas as $marca)
+                            <option 
+                                value="{{ $marca->idMarcaVeiculo }}"
+                                {{ old('idbrandvehicle', $modelo->idMarcaVeiculo) == $marca->idMarcaVeiculo ? 'selected' : '' }}
+                            >
+                                {{ $marca->Descricao }}
+                            </option>
+                        @endforeach
 
-<option value="">Selecione a marca</option>
+                    </select>
+                    <label>Marca *</label>
+                </div>
 
-@foreach($marcas as $marca)
+                {{-- DESCRIÇÃO --}}
+                <div class="input-field col s12 m6">
+                    <input 
+                        type="text" 
+                        name="description"
+                        value="{{ old('description', $modelo->Descricao) }}"
+                        required
+                    >
+                    <label class="active">Descrição *</label>
+                </div>
 
-<option value="{{ $marca->idMarcaVeiculo }}"
-{{ $marca->idMarcaVeiculo == $modelo->idMarcaVeiculo ? 'selected' : '' }}>
+            </div>
 
-{{ $marca->Descricao }}
+            <div class="row">
+                <div class="col s12 right-align">
 
-</option>
+                    <a href="{{ route('modelo.list') }}" class="btn grey">
+                        <i class="material-icons left">arrow_back</i>
+                        Voltar
+                    </a>
 
-@endforeach
+                    <button type="submit" class="btn green">
+                        <i class="material-icons left">check</i>
+                        Salvar
+                    </button>
 
-</select>
+                </div>
+            </div>
 
-<label>Marca *</label>
+        </form>
 
-</div>
-
-<div class="input-field col s12 m6">
-
-<input type="text" name="description" value="{{ $modelo->Descricao }}" required>
-<label class="active">Descrição *</label>
-
-</div>
-
-</div>
-
-</div>
-</div>
-
-<div class="col s12">
-<div class="card-panel">
-
-<p>* Campos obrigatórios</p>
-
-<button type="submit" class="btn green right">
-<i class="material-icons left">done</i>
-Salvar
-</button>
-
-</div>
-</div>
-
-</form>
+    </div>
 
 </div>
 
 <script>
-
 document.addEventListener('DOMContentLoaded', function() {
-
-var elems = document.querySelectorAll('select');
-M.FormSelect.init(elems);
-// teste
-
+    M.FormSelect.init(document.querySelectorAll('select'));
 });
-
 </script>
 
 @endsection

@@ -254,32 +254,44 @@ Rateio Sinistro
 
 
 <li class="bold">
-<a class="collapsible-header waves-effect">
-<i class="material-icons">folder</i>
-Rubrica
-</a>
+    <a class="collapsible-header waves-effect">
+        <i class="material-icons">folder</i>
+        Rubrica
+    </a>
 
-<div class="collapsible-body">
-<ul>
-<li><a href="#">Cadastrar</a></li>
-<li><a href="#">Listar</a></li>
-</ul>
-</div>
+    <div class="collapsible-body">
+        <ul>
+            <li>
+                <a href="{{ route('rubrica.create') }}">Cadastrar</a>
+            </li>
+            <li>
+                <a href="{{ route('rubrica.list') }}">Listar</a>
+            </li>
+        </ul>
+    </div>
 </li>
 
 
 <li class="bold">
-<a class="collapsible-header waves-effect">
-<i class="material-icons">folder_open</i>
-Subrubrica
-</a>
+    <a class="collapsible-header waves-effect">
+        <i class="material-icons">folder_open</i>
+        SubRubrica
+    </a>
 
-<div class="collapsible-body">
-<ul>
-<li><a href="#">Cadastrar</a></li>
-<li><a href="#">Listar</a></li>
-</ul>
-</div>
+    <div class="collapsible-body">
+        <ul>
+            <li>
+                <a href="{{ route('subrubrica.create') }}">
+                    Cadastrar
+                </a>
+            </li>
+            <li>
+                <a href="{{ route('subrubrica.list') }}">
+                    Listar
+                </a>
+            </li>
+        </ul>
+    </div>
 </li>
 
 
