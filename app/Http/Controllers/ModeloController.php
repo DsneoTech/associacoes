@@ -26,7 +26,6 @@ class ModeloController extends Controller
 
         $modelos = $this->service->listar($filters, 10);
 
-        // 🔥 AJAX (igual marca)
         if ($request->ajax()) {
             return view('modelo.partials.table', compact('modelos', 'filters'));
         }

@@ -119,17 +119,26 @@ Associado
 
 
 <li class="bold">
-<a class="collapsible-header waves-effect">
-<i class="material-icons">local_shipping</i>
-Tipo Veículo
-</a>
+    <a class="collapsible-header waves-effect">
+        <i class="material-icons">local_shipping</i>
+        Tipo Veículo
+    </a>
 
-<div class="collapsible-body">
-<ul>
-<li><a href="#">Cadastrar</a></li>
-<li><a href="#">Listar</a></li>
-</ul>
-</div>
+    <div class="collapsible-body">
+        <ul>
+            <li>
+                <a href="{{ route('typevehicle.create') }}">
+                    Cadastrar
+                </a>
+            </li>
+
+            <li>
+                <a href="{{ route('typevehicle.index') }}">
+                    Listar
+                </a>
+            </li>
+        </ul>
+    </div>
 </li>
 
 

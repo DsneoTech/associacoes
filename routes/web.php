@@ -8,6 +8,7 @@ use App\Http\Controllers\ModeloController;
 use App\Http\Controllers\MarcaController;
 use App\Http\Controllers\SubRubricaController;
 use App\Http\Controllers\RubricaController;
+use App\Http\Controllers\TipoVeiculoController;
 
 /*
 |--------------------------------------------------------------------------
@@ -137,3 +138,33 @@ Route::prefix('rubrica')->group(function () {
     Route::get('/show/{id}', [RubricaController::class, 'show'])->name('rubrica.show');
     
 });
+
+Route::middleware('auth')
+    ->prefix('typevehicle')
+    ->name('typevehicle.')
+    ->group(function () {
+
+        Route::get('/', [TipoVeiculoController::class, 'index'])
+            ->name('index');
+
+        Route::get('/create', [TipoVeiculoController::class, 'create'])
+            ->name('create');
+
+        Route::post('/', [TipoVeiculoController::class, 'store'])
+            ->name('store');
+
+        Route::get('/{id}', [TipoVeiculoController::class, 'show'])
+            ->name('show');
+
+        Route::get('/{id}/edit', [TipoVeiculoController::class, 'edit'])
+            ->name('edit');
+
+        Route::put('/{id}', [TipoVeiculoController::class, 'update'])
+            ->name('update');
+
+        Route::delete('/{id}', [TipoVeiculoController::class, 'destroy'])
+            ->name('destroy');
+
+        Route::patch('/{id}/restore', [TipoVeiculoController::class, 'restore'])
+            ->name('restore');
+    });
