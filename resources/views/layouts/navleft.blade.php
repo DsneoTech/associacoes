@@ -158,17 +158,26 @@ Veículo
 
 
 <li class="bold">
-<a class="collapsible-header waves-effect">
-<i class="material-icons">person</i>
-Motorista
-</a>
+    <a class="collapsible-header waves-effect">
+        <i class="material-icons">person</i>
+        Motorista
+    </a>
 
-<div class="collapsible-body">
-<ul>
-<li><a href="#">Cadastrar</a></li>
-<li><a href="#">Listar</a></li>
-</ul>
-</div>
+    <div class="collapsible-body">
+        <ul>
+            <li>
+                <a href="{{ route('motorist.create') }}">
+                    Cadastrar
+                </a>
+            </li>
+
+            <li>
+                <a href="{{ route('motorist.index') }}">
+                    Listar
+                </a>
+            </li>
+        </ul>
+    </div>
 </li>
 
 

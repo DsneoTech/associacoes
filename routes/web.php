@@ -9,6 +9,7 @@ use App\Http\Controllers\MarcaController;
 use App\Http\Controllers\SubRubricaController;
 use App\Http\Controllers\RubricaController;
 use App\Http\Controllers\TipoVeiculoController;
+use App\Http\Controllers\MotoristaController;
 
 /*
 |--------------------------------------------------------------------------
@@ -166,5 +167,38 @@ Route::middleware('auth')
             ->name('destroy');
 
         Route::patch('/{id}/restore', [TipoVeiculoController::class, 'restore'])
+            ->name('restore');
+    });
+
+Route::middleware('auth')
+    ->prefix('motorist')
+    ->name('motorist.')
+    ->group(function () {
+
+        Route::get('/', [MotoristaController::class, 'index'])
+            ->name('index');
+
+        Route::get('/create', [MotoristaController::class, 'create'])
+            ->name('create');
+
+        Route::post('/', [MotoristaController::class, 'store'])
+            ->name('store');
+
+        Route::get('/cities/{idState}', [MotoristaController::class, 'citiesByState'])
+            ->name('cities');
+
+        Route::get('/{id}', [MotoristaController::class, 'show'])
+            ->name('show');
+
+        Route::get('/{id}/edit', [MotoristaController::class, 'edit'])
+            ->name('edit');
+
+        Route::put('/{id}', [MotoristaController::class, 'update'])
+            ->name('update');
+
+        Route::delete('/{id}', [MotoristaController::class, 'destroy'])
+            ->name('destroy');
+
+        Route::patch('/{id}/restore', [MotoristaController::class, 'restore'])
             ->name('restore');
     });

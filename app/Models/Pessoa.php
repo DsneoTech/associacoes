@@ -12,19 +12,32 @@ class Pessoa extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'idTipoPermissao',
         'Nome',
-        'Status',
+        'Endereco',
         'TipoPessoa',
-        'idTipoPermissao'
+        'Bairro',
+        'Numero',
+        'Complemento',
+        'idCidade',
+        'CEP',
+        'Status',
+        'DataNascimento',
+        'DataCadastro',
     ];
 
-    public function pessoaF()
+    public function motorist()
     {
-        return $this->hasOne(PessoaF::class, 'idPessoa');
+        return $this->hasOne(Motorista::class, 'idPessoa', 'idPessoa');
     }
 
-    public function pessoaJ()
+    public function contacts()
     {
-        return $this->hasOne(PessoaJ::class, 'idPessoa');
+        return $this->hasMany(Contato::class, 'idPessoa', 'idPessoa');
+    }
+
+    public function city()
+    {
+        return $this->belongsTo(Cidade::class, 'idCidade', 'idCidade');
     }
 }
