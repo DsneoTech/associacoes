@@ -11,6 +11,7 @@ use App\Http\Controllers\RubricaController;
 use App\Http\Controllers\TipoVeiculoController;
 use App\Http\Controllers\MotoristaController;
 use App\Http\Controllers\FuncionarioController;
+use App\Http\Controllers\PermissaoController;
 
 /*
 |--------------------------------------------------------------------------
@@ -106,7 +107,7 @@ Route::middleware('auth')->prefix('subrubrica')->group(function () {
 
     Route::get('/', [SubRubricaController::class, 'index'])->name('subrubrica.list');
 
-    Route::get('/criar', [SubRubricaController::class, 'create'])->name('subrubrica.create');
+    Route::get('/create', [SubRubricaController::class, 'create'])->name('subrubrica.create');
 
     Route::post('/salvar', [SubRubricaController::class, 'store'])->name('subrubrica.store');
 
@@ -238,4 +239,16 @@ Route::middleware('auth')
 
         Route::patch('/{id}/reset-password', [FuncionarioController::class, 'resetPassword'])
             ->name('reset-password');
+    });
+
+Route::middleware('auth')
+    ->prefix('permission')
+    ->name('permission.')
+    ->group(function () {
+        Route::get('/', [PermissaoController::class, 'index'])->name('index');
+        Route::get('/create', [PermissaoController::class, 'create'])->name('create');
+        Route::post('/', [PermissaoController::class, 'store'])->name('store');
+        Route::get('/{id}/edit', [PermissaoController::class, 'edit'])->name('edit');
+        Route::put('/{id}', [PermissaoController::class, 'update'])->name('update');
+        Route::delete('/{id}', [PermissaoController::class, 'destroy'])->name('destroy');
     });

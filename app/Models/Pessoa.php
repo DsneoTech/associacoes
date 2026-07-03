@@ -40,4 +40,10 @@ class Pessoa extends Model
     {
         return $this->belongsTo(Cidade::class, 'idCidade', 'idCidade');
     }
+
+    public function tipoPermissao()
+    {
+        return $this->belongsTo(TipoPermissao::class, 'idTipoPermissao', 'idTipoPermissao');
+    }
+
 }
