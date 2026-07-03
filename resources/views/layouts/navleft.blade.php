@@ -45,17 +45,26 @@ Permissão
 
 
 <li class="bold">
-<a class="collapsible-header waves-effect">
-<i class="material-icons">badge</i>
-Funcionário
-</a>
+    <a class="collapsible-header waves-effect">
+        <i class="material-icons">badge</i>
+        Funcionário
+    </a>
 
-<div class="collapsible-body">
-<ul>
-<li><a href="#">Cadastrar</a></li>
-<li><a href="#">Listar</a></li>
-</ul>
-</div>
+    <div class="collapsible-body">
+        <ul>
+            <li>
+                <a href="{{ route('employee.create') }}">
+                    Cadastrar
+                </a>
+            </li>
+
+            <li>
+                <a href="{{ route('employee.index') }}">
+                    Listar
+                </a>
+            </li>
+        </ul>
+    </div>
 </li>
 
 

@@ -10,6 +10,7 @@ use App\Http\Controllers\SubRubricaController;
 use App\Http\Controllers\RubricaController;
 use App\Http\Controllers\TipoVeiculoController;
 use App\Http\Controllers\MotoristaController;
+use App\Http\Controllers\FuncionarioController;
 
 /*
 |--------------------------------------------------------------------------
@@ -201,4 +202,40 @@ Route::middleware('auth')
 
         Route::patch('/{id}/restore', [MotoristaController::class, 'restore'])
             ->name('restore');
+    });
+
+Route::middleware('auth')
+    ->prefix('employee')
+    ->name('employee.')
+    ->group(function () {
+
+        Route::get('/', [FuncionarioController::class, 'index'])
+            ->name('index');
+
+        Route::get('/create', [FuncionarioController::class, 'create'])
+            ->name('create');
+
+        Route::post('/', [FuncionarioController::class, 'store'])
+            ->name('store');
+
+        Route::get('/cities/{idState}', [FuncionarioController::class, 'citiesByState'])
+            ->name('cities');
+
+        Route::get('/{id}', [FuncionarioController::class, 'show'])
+            ->name('show');
+
+        Route::get('/{id}/edit', [FuncionarioController::class, 'edit'])
+            ->name('edit');
+
+        Route::put('/{id}', [FuncionarioController::class, 'update'])
+            ->name('update');
+
+        Route::delete('/{id}', [FuncionarioController::class, 'destroy'])
+            ->name('destroy');
+
+        Route::patch('/{id}/restore', [FuncionarioController::class, 'restore'])
+            ->name('restore');
+
+        Route::patch('/{id}/reset-password', [FuncionarioController::class, 'resetPassword'])
+            ->name('reset-password');
     });
