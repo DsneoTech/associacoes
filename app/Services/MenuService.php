@@ -45,6 +45,8 @@ class MenuService
                     WHEN '/rubrica-listar' THEN '/rubrica'
                     WHEN '/subrubrica-cadastrar' THEN '/subrubrica/create'
                     WHEN '/subrubrica-listar' THEN '/subrubrica'
+                    WHEN '/movimento-cadastrar' THEN '/movement/create'
+                    WHEN '/movimento-listar' THEN '/movement'
 
                     ELSE sys_ModuloPermissao.Link
 

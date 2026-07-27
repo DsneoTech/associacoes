@@ -6,49 +6,25 @@ use App\Repositories\HomeRepository;
 
 class HomeService
 {
-
-    protected $repository;
-
-    public function __construct(HomeRepository $repository)
-    {
-        $this->repository = $repository;
+    public function __construct(
+        protected HomeRepository $repository
+    ) {
     }
 
-    public function getDashboardData()
+    public function getDashboardData(): array
     {
-
         return [
+            'totalVehicle' => $this->repository->totalVehicles(),
+            'totalAssociates' => $this->repository->totalAssociates(),
+            'totalDrivers' => $this->repository->totalDrivers(),
+            'totalEmployees' => $this->repository->totalEmployees(),
 
-            'items' => [
+            'totalAssociatePF' => $this->repository->totalAssociatePF(),
+            'totalAssociatePJ' => $this->repository->totalAssociatePJ(),
 
-                // 'totalvehicle' => $this->repository->totalVehicles(),
-
-                'totalassociate' => $this->repository->totalAssociates()
-
-                // 'totaldriver' => $this->repository->totalDrivers()
-
-            ],
-
-            'detailsVehicles' => [
-
-                // 'totalWithEngine' => $this->repository->totalVehiclesWithEngine(),
-
-                // 'totalDontEngine' => $this->repository->totalVehiclesWithoutEngine(),
-
-                // 'totalWithBlocker' => $this->repository->totalVehiclesWithBlocker()
-
-            ],
-
-            'detailsAssociates' => [
-
-                'totalassociatepf' => $this->repository->totalAssociatePF(),
-
-                'totalassociatepj' => $this->repository->totalAssociatePJ()
-
-            ]
-
+            'totalSinister' => 0,
+            'totalEvents' => 0,
+            'totalInspections' => 0,
         ];
-
     }
-
 }

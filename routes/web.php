@@ -12,6 +12,8 @@ use App\Http\Controllers\TipoVeiculoController;
 use App\Http\Controllers\MotoristaController;
 use App\Http\Controllers\FuncionarioController;
 use App\Http\Controllers\PermissaoController;
+use App\Http\Controllers\MovimentoController;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -252,3 +254,61 @@ Route::middleware('auth')
         Route::put('/{id}', [PermissaoController::class, 'update'])->name('update');
         Route::delete('/{id}', [PermissaoController::class, 'destroy'])->name('destroy');
     });
+
+Route::middleware('auth')
+    ->prefix('movement')
+    ->name('movement.')
+    ->group(function () {
+
+
+    Route::get('/', 
+        [MovimentoController::class,'index']
+    )->name('index');
+
+
+    Route::get('/create',
+        [MovimentoController::class,'create']
+    )->name('create');
+
+
+    Route::post('/',
+        [MovimentoController::class,'store']
+    )->name('store');
+
+
+    Route::get('/{id}',
+        [MovimentoController::class,'show']
+    )->name('show');
+
+
+    Route::get('/{id}/edit',
+        [MovimentoController::class,'edit']
+    )->name('edit');
+
+
+    Route::put('/{id}',
+        [MovimentoController::class,'update']
+    )->name('update');
+
+
+    Route::delete('/{id}',
+        [MovimentoController::class,'destroy']
+    )->name('destroy');
+
+
+    Route::patch('/{id}/restore',
+        [MovimentoController::class,'restore']
+    )->name('restore');
+
+
+    Route::patch('/{id}/enable',
+        [MovimentoController::class,'enable']
+    )->name('enable');
+
+
+    Route::patch('/{id}/disable',
+        [MovimentoController::class,'disable']
+    )->name('disable');
+
+
+});

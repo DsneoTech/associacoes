@@ -4,8 +4,13 @@
 
 <div class="container">
 
-    <h4>Funcionários cadastrados</h4>
-    <p>Veja todos os funcionários cadastrados até o momento.</p>
+    <x-page-header
+        title="Funcionários cadastrados"
+        description="Veja todos os funcionários cadastrados até o momento."
+    />
+
+    <!-- <h4>Funcionários cadastrados</h4>
+    <p>Veja todos os funcionários cadastrados até o momento.</p> -->
 
     <div class="card-panel">
 

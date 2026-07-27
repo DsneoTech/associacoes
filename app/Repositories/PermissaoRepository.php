@@ -20,6 +20,7 @@ class PermissaoRepository
     public function getModules()
     {
         return ModuloPermissao::query()
+            ->where('MenuRaiz', '!=', 'Permissão')
             ->orderBy('Ordem')
             ->orderBy('SubMenu')
             ->get();

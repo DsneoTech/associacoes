@@ -2,51 +2,52 @@
 
 namespace App\Repositories;
 
-use App\Models\Veiculo;
 use App\Models\Pessoa;
 use App\Models\Motorista;
+use Illuminate\Support\Facades\DB;
 
 class HomeRepository
 {
-
-    // public function totalVehicles()
-    // {
-    //     return Veiculo::where('Status',1)->count();
-    // }
-
-    public function totalAssociates()
+    public function totalAssociates(): int
     {
-        return Pessoa::where('Status',1)->count();
+        return Pessoa::where('Status', 1)
+            ->where('TipoPessoa', 0)
+            ->count();
     }
 
-    // public function totalDrivers()
-    // {
-    //     return Motorista::where('Status',1)->count();
-    // }
-
-    // public function totalVehiclesWithEngine()
-    // {
-    //     return Veiculo::where('Motor',1)->count();
-    // }
-
-    // public function totalVehiclesWithoutEngine()
-    // {
-    //     return Veiculo::where('Motor',0)->count();
-    // }
-
-    // public function totalVehiclesWithBlocker()
-    // {
-    //     return Veiculo::where('Bloqueador',1)->count();
-    // }
-
-    public function totalAssociatePF()
+    public function totalEmployees(): int
     {
-        return Pessoa::where('TipoPessoa','F')->count();
+        return Pessoa::where('Status', 1)
+            ->where('TipoPessoa', 1)
+            ->count();
     }
 
-    public function totalAssociatePJ()
+    public function totalDrivers(): int
     {
-        return Pessoa::where('TipoPessoa','J')->count();
+        return Motorista::query()
+            ->join('tb_Pessoa', 'tb_Pessoa.idPessoa', '=', 'tb_Motorista.idPessoa')
+            ->where('tb_Pessoa.Status', 1)
+            ->count();
     }
 
+    public function totalAssociatePF(): int
+    {
+        return Pessoa::where('Status', 1)
+            ->where('TipoPessoa', 0)
+            ->count();
+    }
+
+    public function totalAssociatePJ(): int
+    {
+        return Pessoa::where('Status', 1)
+            ->where('TipoPessoa', 3)
+            ->count();
+    }
+
+    public function totalVehicles(): int
+    {
+        return DB::table('tb_Veiculo')
+            ->where('Status', 1)
+            ->count();
+    }
 }
