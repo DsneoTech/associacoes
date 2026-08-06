@@ -13,6 +13,16 @@ class PessoaJF extends Model
 
     protected $fillable = [
         'idPessoa',
-        'idPessoaF'
+        'idPessoaF',
     ];
+
+    public function pessoaJuridica()
+    {
+        return $this->belongsTo(Pessoa::class, 'idPessoa', 'idPessoa');
+    }
+
+    public function pessoaFisica()
+    {
+        return $this->belongsTo(PessoaF::class, 'idPessoaF', 'idPessoaF');
+    }
 }

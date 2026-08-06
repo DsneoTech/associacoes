@@ -13,6 +13,7 @@ use App\Http\Controllers\MotoristaController;
 use App\Http\Controllers\FuncionarioController;
 use App\Http\Controllers\PermissaoController;
 use App\Http\Controllers\MovimentoController;
+use App\Http\Controllers\AssociadoController;
 
 
 /*
@@ -312,3 +313,67 @@ Route::middleware('auth')
 
 
 });
+
+Route::middleware('auth')
+    ->prefix('associate')
+    ->name('associate.')
+    ->group(function () {
+
+        Route::get(
+            '/',
+            [AssociadoController::class, 'index']
+        )->name('index');
+
+        Route::get(
+            '/disabled',
+            [AssociadoController::class, 'disabled']
+        )->name('disabled');
+
+        Route::get(
+            '/create',
+            [AssociadoController::class, 'create']
+        )->name('create');
+
+        Route::post(
+            '/',
+            [AssociadoController::class, 'store']
+        )->name('store');
+
+        /*
+         * Rotas fixas precisam ficar antes de /{id}.
+         */
+        Route::get(
+            '/cities/{idState}',
+            [AssociadoController::class, 'citiesByState']
+        )->name('cities');
+
+        Route::get(
+            '/{id}/disable-reason',
+            [AssociadoController::class, 'disableReason']
+        )->name('disable-reason');
+
+        Route::get(
+            '/{id}',
+            [AssociadoController::class, 'show']
+        )->name('show');
+
+        Route::get(
+            '/{id}/edit',
+            [AssociadoController::class, 'edit']
+        )->name('edit');
+
+        Route::put(
+            '/{id}',
+            [AssociadoController::class, 'update']
+        )->name('update');
+
+        Route::delete(
+            '/{id}',
+            [AssociadoController::class, 'destroy']
+        )->name('destroy');
+
+        Route::patch(
+            '/{id}/restore',
+            [AssociadoController::class, 'restore']
+        )->name('restore');
+    });
