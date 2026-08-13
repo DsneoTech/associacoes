@@ -53,6 +53,10 @@ class MenuService
                     THEN '/associate'
                     WHEN '/associado-listar-desativados'
                     THEN '/associate/disabled'
+                    WHEN '/evento-cadastrar'
+                    THEN '/event/create'
+                    WHEN '/evento-listar'
+                    THEN '/event'
 
                     ELSE sys_ModuloPermissao.Link
 

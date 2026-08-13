@@ -24,6 +24,19 @@ class Evento extends Model
 
     public function pessoa()
     {
-        return $this->belongsTo(Pessoa::class, 'idPessoa', 'idPessoa');
+        return $this->belongsTo(
+            Pessoa::class,
+            'idPessoa',
+            'idPessoa'
+        );
+    }
+
+    public function andamentos()
+    {
+        return $this->hasMany(
+            AndamentoEvento::class,
+            'idEvento',
+            'idEvento'
+        );
     }
 }

@@ -14,6 +14,7 @@ use App\Http\Controllers\FuncionarioController;
 use App\Http\Controllers\PermissaoController;
 use App\Http\Controllers\MovimentoController;
 use App\Http\Controllers\AssociadoController;
+use App\Http\Controllers\EventoController;
 
 
 /*
@@ -376,4 +377,84 @@ Route::middleware('auth')
             '/{id}/restore',
             [AssociadoController::class, 'restore']
         )->name('restore');
+    });
+
+
+Route::middleware('auth')
+    ->prefix('event')
+    ->name('event.')
+    ->group(function () {
+
+        Route::get(
+            '/',
+            [EventoController::class, 'index']
+        )->name('index');
+
+        Route::get(
+            '/create',
+            [EventoController::class, 'create']
+        )->name('create');
+
+        Route::post(
+            '/',
+            [EventoController::class, 'store']
+        )->name('store');
+
+        /*
+         * A busca precisa ficar antes de /{id}.
+         */
+        Route::get(
+            '/associates/search',
+            [EventoController::class, 'searchAssociates']
+        )->name('associates.search');
+
+        Route::get(
+            '/{id}',
+            [EventoController::class, 'show']
+        )->name('show');
+
+        Route::get(
+            '/{id}/edit',
+            [EventoController::class, 'edit']
+        )->name('edit');
+
+        Route::put(
+            '/{id}',
+            [EventoController::class, 'update']
+        )->name('update');
+
+        Route::delete(
+            '/{id}',
+            [EventoController::class, 'destroy']
+        )->name('destroy');
+
+        Route::patch(
+            '/{id}/restore',
+            [EventoController::class, 'restore']
+        )->name('restore');
+
+        Route::post(
+            '/{id}/progress',
+            [EventoController::class, 'storeProgress']
+        )->name('progress.store');
+
+        Route::delete(
+            '/{id}/progress/{idProgress}',
+            [EventoController::class, 'destroyProgress']
+        )->name('progress.destroy');
+
+        Route::patch(
+            '/{id}/progress/{idProgress}/restore',
+            [EventoController::class, 'restoreProgress']
+        )->name('progress.restore');
+
+        Route::get(
+            '/{id}/progress/{idProgress}/annexes',
+            [EventoController::class, 'annexes']
+        )->name('progress.annexes');
+
+        Route::delete(
+            '/{id}/progress/{idProgress}/annexes/{idAnnex}',
+            [EventoController::class, 'destroyAnnex']
+        )->name('progress.annexes.destroy');
     });
