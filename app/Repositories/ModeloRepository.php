@@ -83,4 +83,12 @@ class ModeloRepository
         return Modelo::where('idModeloVeiculo', $id)
             ->update(['Status' => 1]);
     }
+
+    public function getActiveForSelect()
+    {
+        return Modelo::with('marca')
+            ->where('Status', 1)
+            ->orderBy('Descricao')
+            ->get();
+    }
 }

@@ -67,4 +67,9 @@ class ModeloService
     {
         return $this->repository->undo($id);
     }
+
+    public function getActiveForSelect()
+    {
+        return $this->repository->getActiveForSelect();
+    }
 }

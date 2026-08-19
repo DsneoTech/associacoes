@@ -35,6 +35,40 @@ return [
         ],
     ],
 
+    'fipe' => [
+        'url' => env(
+            'FIPE_API_URL',
+            'https://fipe.parallelum.com.br/api/v2'
+        ),
+
+        'token' => env(
+            'FIPE_API_TOKEN'
+        ),
+
+        'daily_update_limit' => (int) env(
+            'FIPE_DAILY_UPDATE_LIMIT',
+            900
+        ),
+
+        'default_vehicle_type' => env(
+            'FIPE_DEFAULT_VEHICLE_TYPE',
+            'cars'
+        ),
+
+        /*
+        * Depois preencha conforme os IDs da sua tb_TipoVeiculo.
+        *
+        * Exemplo:
+        *
+        * 1 => 'cars',
+        * 2 => 'motorcycles',
+        * 3 => 'trucks',
+        */
+        'vehicle_type_map' => [
+            // idTipoVeiculo => cars/motorcycles/trucks
+        ],
+    ],
+
     // 'api' => [
     //     'url' => env('API_URL'),
     // ],

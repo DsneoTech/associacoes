@@ -63,4 +63,9 @@ class TipoVeiculoService
 
         return $this->repository->activate($typeVehicle);
     }
+
+    public function getActiveForSelect()
+    {
+        return $this->repository->getActiveForSelect();
+    }
 }

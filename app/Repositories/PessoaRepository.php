@@ -68,4 +68,51 @@ class PessoaRepository
             ->get();
     }
 
+    public function getActiveForSelect()
+    {
+        return Pessoa::query()
+            ->leftJoin(
+                'tb_PessoaF',
+                'tb_PessoaF.idPessoa',
+                '=',
+                'tb_Pessoa.idPessoa'
+            )
+            ->leftJoin(
+                'tb_PessoaJ',
+                'tb_PessoaJ.idPessoa',
+                '=',
+                'tb_Pessoa.idPessoa'
+            )
+            ->where('tb_Pessoa.Status', 1)
+            ->select(
+                'tb_Pessoa.idPessoa as idperson',
+                'tb_Pessoa.Nome as firstname',
+                'tb_Pessoa.TipoPessoa as typeperson',
+                'tb_PessoaF.Sobrenome as lastname',
+                'tb_PessoaJ.RazaoSocial as rs'
+            )
+            ->orderBy('tb_Pessoa.Nome')
+            ->get()
+            ->map(function ($person) {
+
+                $person->namefull =
+                    (string) $person->typeperson === '1'
+                        ? trim(
+                            ($person->firstname ?? '')
+                            . ' '
+                            . ($person->lastname ?? '')
+                        )
+                        : trim(
+                            ($person->firstname ?? '')
+                            . (
+                                $person->rs
+                                    ? ' - ' . $person->rs
+                                    : ''
+                            )
+                        );
+
+                return $person;
+            });
+    }
+
 }

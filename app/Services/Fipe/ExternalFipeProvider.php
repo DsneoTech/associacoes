@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Services\Fipe;
+
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+class ExternalFipeProvider implements FipeProviderInterface
+{
+    public function getByCode(
+        string $fipeCode,
+        string $yearId,
+        string $vehicleType
+    ): array {
+        $baseUrl = rtrim(
+            config('services.fipe.url'),
+            '/'
+        );
+
+        $request = Http::timeout(30)
+            ->retry(2, 1000)
+            ->acceptJson();
+
+        $token = config(
+            'services.fipe.token'
+        );
+
+        if ($token) {
+            $request = $request->withHeaders([
+                'X-Subscription-Token' => $token,
+            ]);
+        }
+
+        $response = $request->get(
+            "{$baseUrl}/{$vehicleType}/{$fipeCode}/years/{$yearId}"
+        );
+
+        if ($response->status() === 429) {
+            throw new RuntimeException(
+                'Limite diário da API FIPE atingido.'
+            );
+        }
+
+        if (!$response->successful()) {
+            throw new RuntimeException(
+                'Não foi possível consultar a FIPE.'
+            );
+        }
+
+        $data = $response->json();
+
+        if (
+            !is_array($data)
+            || empty($data)
+        ) {
+            throw new RuntimeException(
+                'A API FIPE não retornou dados para o veículo.'
+            );
+        }
+
+        return $data;
+    }
+}

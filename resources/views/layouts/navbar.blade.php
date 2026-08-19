@@ -21,7 +21,7 @@
         <a href="#"
            class="brand-logo">
 
-            SISTEMA DE GESTÃO
+            ASCARS
 
         </a>
 

@@ -15,6 +15,8 @@ use App\Http\Controllers\PermissaoController;
 use App\Http\Controllers\MovimentoController;
 use App\Http\Controllers\AssociadoController;
 use App\Http\Controllers\EventoController;
+use App\Http\Controllers\VeiculoController;
+use App\Http\Controllers\VistoriaController;
 
 
 /*
@@ -457,4 +459,109 @@ Route::middleware('auth')
             '/{id}/progress/{idProgress}/annexes/{idAnnex}',
             [EventoController::class, 'destroyAnnex']
         )->name('progress.annexes.destroy');
+    });
+
+Route::middleware('auth')
+    ->prefix('vehicle')
+    ->group(function () {
+
+        Route::get(
+            '/',
+            [VeiculoController::class, 'index']
+        )->name('vehicle.index');
+
+        Route::get(
+            '/create',
+            [VeiculoController::class, 'create']
+        )->name('vehicle.create');
+
+        Route::post(
+            '/',
+            [VeiculoController::class, 'store']
+        )->name('vehicle.store');
+
+        Route::get(
+            '/disabled',
+            [VeiculoController::class, 'disabled']
+        )->name('vehicle.disabled');
+
+        /*
+         * IMPORTANTE:
+         * estas rotas precisam ficar antes de /{id}.
+         */
+
+        Route::post(
+            '/fipe/update-all',
+            [VeiculoController::class, 'updateAllFipe']
+        )->name('vehicle.fipe.update-all');
+
+        Route::get(
+            '/{id}',
+            [VeiculoController::class, 'show']
+        )->name('vehicle.show');
+
+        Route::get(
+            '/{id}/edit',
+            [VeiculoController::class, 'edit']
+        )->name('vehicle.edit');
+
+        Route::put(
+            '/{id}',
+            [VeiculoController::class, 'update']
+        )->name('vehicle.update');
+
+        Route::delete(
+            '/{id}',
+            [VeiculoController::class, 'destroy']
+        )->name('vehicle.destroy');
+
+        Route::patch(
+            '/{id}/restore',
+            [VeiculoController::class, 'restore']
+        )->name('vehicle.restore');
+
+        Route::get(
+            '/{id}/disable-reason',
+            [VeiculoController::class, 'disableReason']
+        )->name('vehicle.disable-reason');
+
+        Route::post(
+            '/{id}/fipe/update',
+            [VeiculoController::class, 'updateFipe']
+        )->name('vehicle.fipe.update');
+    });
+
+Route::middleware('auth')
+    ->prefix('overhaul')
+    ->group(function () {
+
+        Route::get(
+            '/',
+            [VistoriaController::class, 'index']
+        )->name('overhaul.index');
+
+        Route::post(
+            '/vehicle/{idVehicle}',
+            [VistoriaController::class, 'preRegistration']
+        )->name('overhaul.pre-registration');
+
+        Route::get(
+            '/{idInspection}/create',
+            [VistoriaController::class, 'create']
+        )->name('overhaul.create');
+
+        Route::post(
+            '/{idInspection}',
+            [VistoriaController::class, 'store']
+        )->name('overhaul.store');
+
+        Route::get(
+            '/{idInspection}',
+            [VistoriaController::class, 'show']
+        )->name('overhaul.show');
+
+        Route::get(
+            '/{idInspection}/pdf',
+            [VistoriaController::class, 'pdf']
+        )->name('overhaul.pdf');
     });

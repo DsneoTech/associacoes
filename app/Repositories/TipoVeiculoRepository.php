@@ -47,4 +47,11 @@ class TipoVeiculoRepository
             'Status' => 1,
         ]);
     }
+
+    public function getActiveForSelect()
+    {
+        return TipoVeiculo::where('Status', 1)
+            ->orderBy('Descricao')
+            ->get();
+    }
 }

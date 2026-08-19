@@ -55,8 +55,24 @@ class MenuService
                     THEN '/associate/disabled'
                     WHEN '/evento-cadastrar'
                     THEN '/event/create'
+
                     WHEN '/evento-listar'
                     THEN '/event'
+
+                    WHEN '/veiculo-cadastrar'
+                    THEN '/vehicle/create'
+
+                    WHEN '/veiculo-listar'
+                    THEN '/vehicle'
+
+                    WHEN '/veiculo-listar-desativados'
+                    THEN '/vehicle/disabled'
+
+                    WHEN '/atualizar-fipe'
+                    THEN '/vehicle/fipe'
+
+                    WHEN '/vistoria-listar'
+                    THEN '/overhaul'
 
                     ELSE sys_ModuloPermissao.Link
 

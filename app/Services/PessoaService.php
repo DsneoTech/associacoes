@@ -33,4 +33,9 @@ class PessoaService
         return $this->repository->find($id);
     }
 
+    public function getActiveForSelect()
+    {
+        return $this->repository->getActiveForSelect();
+    }
+
 }
