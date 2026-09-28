@@ -467,8 +467,8 @@ class VeiculoController extends Controller
             'fipe' =>
                 'nullable|array',
 
-            'result' =>
-                'nullable|array',
+            'fipe.fipe_codigo' =>
+                'nullable|string|max:45',
 
             'fipe.ano_modelo' =>
                 'nullable|string|max:45',
@@ -480,10 +480,10 @@ class VeiculoController extends Controller
                 'nullable|string|max:45',
 
             'fipe.additional' =>
-                'nullable|numeric',
+                'nullable|numeric|min:0',
 
-            'fipe.fipe_codigo' =>
-                'nullable|string|max:45',
+            'fipe.quota' =>
+                'nullable|integer|min:0',
 
             'fipe.name' =>
                 'nullable|string|max:50',
@@ -500,32 +500,35 @@ class VeiculoController extends Controller
             'fipe.preco_noventa' =>
                 'nullable',
 
-            'fipe.quota' =>
-                'nullable|integer|min:0',
+            'result' =>
+                'nullable|array',
 
-            'result.modelYear' =>
-                'nullable',
-
-            'result.yearId' =>
+            'result.fipe_codigo' =>
                 'nullable|string|max:45',
 
-            'result.codeFipe' =>
+            'result.marca' =>
                 'nullable|string|max:45',
 
-            'result.model' =>
-                'nullable|string|max:100',
+            'result.name' =>
+                'nullable|string|max:50',
 
-            'result.brand' =>
-                'nullable|string|max:100',
+            'result.preco' =>
+                'nullable|numeric|min:0',
 
-            'result.referenceMonth' =>
-                'nullable|string|max:100',
+            'result.preco_noventa' =>
+                'nullable|numeric|min:0',
 
-            'result.price' =>
-                'nullable',
+            'result.additional' =>
+                'nullable|numeric|min:0',
 
             'result.quota' =>
                 'nullable|integer|min:0',
+
+            'result.referencia' =>
+                'nullable|string|max:45',
+
+            'result.ano_modelo' =>
+                'nullable|string|max:45',
         ]);
     }
 
@@ -579,4 +582,48 @@ class VeiculoController extends Controller
             'availableAnnexVehicles'
         );
     }
+
+    public function calculateFipe(Request $request)
+    {
+        $validated = $request->validate([
+            'code' => 'required|string',
+            'year' => 'required|string',
+            'idtypevehicle' => 'required|integer',
+            'additional' => 'nullable|numeric|min:0',
+        ]);
+
+        try {
+
+            $result = $this->service->calculateFipe(
+                $validated['code'],
+                $validated['year'],
+                (int) $validated['idtypevehicle'],
+                (float) ($validated['additional'] ?? 0)
+            );
+
+            return response()->json($result);
+
+        } catch (\Throwable $e) {
+
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function fipeYears(Request $request)
+    {
+        $validated = $request->validate([
+            'code' => 'required|string',
+            'idtypevehicle' => 'required|integer',
+        ]);
+
+        return response()->json(
+            $this->service->getFipeYears(
+                $validated['code'],
+                (int) $validated['idtypevehicle']
+            )
+        );
+    }
+
 }

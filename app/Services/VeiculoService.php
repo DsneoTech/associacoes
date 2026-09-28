@@ -701,46 +701,54 @@ class VeiculoService
         array $fipe,
         array $result
     ): array {
+
         return [
             'AnoModelo' =>
-                $result['modelYear']
-                ?? $result['ano_modelo']
+                $result['ano_modelo']
+                ?? $result['modelYear']
+                ?? $fipe['ano_modelo']
                 ?? null,
 
             'YearModel' =>
                 $result['yearId']
                 ?? $result['yearModel']
                 ?? $result['YearModel']
+                ?? $fipe['year_model']
+                ?? $fipe['yearModel']
                 ?? null,
 
             'Adicional' =>
-                $fipe['additional']
-                ?? null,
+                $this->normalizeMoney(
+                    $result['additional']
+                    ?? $fipe['additional']
+                    ?? 0
+                ),
 
             'CodigoFipe' =>
-                $result['codeFipe']
-                ?? $result['fipe_codigo']
+                $result['fipe_codigo']
+                ?? $result['codeFipe']
+                ?? $fipe['fipe_codigo']
                 ?? null,
 
             'Name' =>
-                $result['model']
-                ?? $result['name']
+                $result['name']
+                ?? $result['model']
                 ?? null,
 
             'Marca' =>
-                $result['brand']
-                ?? $result['marca']
+                $result['marca']
+                ?? $result['brand']
                 ?? null,
 
             'Referencia' =>
-                $result['referenceMonth']
-                ?? $result['referencia']
+                $result['referencia']
+                ?? $result['referenceMonth']
                 ?? null,
 
             'Preco' =>
                 $this->normalizeMoney(
-                    $result['price']
-                    ?? $result['preco']
+                    $result['preco']
+                    ?? $result['price']
                     ?? null
                 ),
 
@@ -1243,4 +1251,124 @@ class VeiculoService
                 $idVehicle
             );
     }
+
+    public function calculateFipe(
+        string $fipeCode,
+        string $yearId,
+        int $idTypeVehicle,
+        float $additional = 0
+    ): array {
+
+        $vehicleType =
+            $this->resolveFipeVehicleType(
+                $idTypeVehicle
+            );
+
+        $result =
+            $this->fipeProvider->getByCode(
+                $fipeCode,
+                $yearId,
+                $vehicleType
+            );
+
+        $price =
+            $this->normalizeMoney(
+                $result['price']
+                ?? $result['preco']
+                ?? 0
+            );
+
+        $total =
+            $price + $additional;
+
+        $priceNinety =
+            $total * 0.90;
+
+        $association =
+            strtolower(
+                (string) config(
+                    'app.association_name',
+                    ''
+                )
+            );
+
+        if ($association === 'aproctec') {
+
+            $quota =
+                (int) ceil(
+                    $total / 10000
+                );
+
+        } else {
+
+            $quota =
+                (int) round(
+                    $priceNinety / 10000
+                );
+        }
+
+        $quota =
+            max(
+                1,
+                $quota
+            );
+
+        return [
+            'fipe_codigo' =>
+                $result['codeFipe']
+                ?? $result['fipe_codigo']
+                ?? $fipeCode,
+
+            'marca' =>
+                $result['brand']
+                ?? $result['marca']
+                ?? '',
+
+            'name' =>
+                $result['model']
+                ?? $result['name']
+                ?? '',
+
+            'preco' =>
+                $price,
+
+            'preco_noventa' =>
+                $priceNinety,
+
+            'quota' =>
+                $quota,
+
+            'referencia' =>
+                $result['referenceMonth']
+                ?? $result['referencia']
+                ?? '',
+
+            'ano_modelo' =>
+                $result['modelYear']
+                ?? $result['ano_modelo']
+                ?? '',
+
+            'yearModel' =>
+                $yearId,
+
+            'additional' =>
+                $additional,
+        ];
+    }
+
+    public function getFipeYears(
+        string $fipeCode,
+        int $idTypeVehicle
+    ): array {
+        $vehicleType =
+            $this->resolveFipeVehicleType(
+                $idTypeVehicle
+            );
+
+        return $this->fipeProvider->getYears(
+            $fipeCode,
+            $vehicleType
+        );
+    }
+
 }

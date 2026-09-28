@@ -81,6 +81,32 @@
         2 => 'Semiautomático',
         3 => 'Manual',
     ];
+
+    $fipe = data_get($vehicle ?? [], 'fipe');
+
+    $fipeCodeValue = old(
+        'fipe.fipe_codigo',
+        data_get($fipe, 'CodigoFipe', '')
+    );
+
+    $fipeYearValue = old(
+        'fipe.year_model',
+        old(
+            'fipe.yearModel',
+            data_get($fipe, 'YearModel', '')
+        )
+    );
+
+    $fipeYearDescription = data_get(
+        $fipe,
+        'AnoModelo',
+        $fipeYearValue
+    );
+
+    $fipeAdditionalValue = old(
+        'fipe.additional',
+        data_get($fipe, 'Adicional', 0)
+    );
 @endphp
 
 
@@ -1058,61 +1084,425 @@
 </div>
 
 
-{{-- VEÍCULOS ANEXOS --}}
-<!-- <div
-    id="annex-section"
+<div
+    id="fipe-section"
     class="col s12"
+    style="display:none;"
 >
-
     <div class="card-panel">
 
-        <h5>Veículos anexos</h5>
+        <h5>Cálculo Quota</h5>
 
         <div class="row">
 
-            <div class="col s12">
+            {{-- CÓDIGO FIPE --}}
+            <div class="input-field col s12 m3">
 
-                @forelse(
-                    $availableAnnexVehicles ?? []
-                    as $annexIndex => $annex
-                )
+                <input
+                    type="text"
+                    id="fipe-code"
+                    name="fipe[fipe_codigo]"
+                    value="{{ $fipeCodeValue }}"
+                    autocomplete="off"
+                >
 
-                    @php
-                        $checked = in_array(
-                            (int) $annex->idvehicle,
-                            $selectedAnnex,
-                            true
-                        );
-                    @endphp
+                <label
+                    for="fipe-code"
+                    class="active"
+                >
+                    Código FIPE *
+                </label>
 
-                    <p>
+            </div>
 
-                        <label>
 
-                            <input
-                                type="checkbox"
-                                class="filled-in annex-checkbox"
-                                value="{{ $annex->idvehicle }}"
-                                @checked($checked)
-                            >
+            {{-- ANO MODELO --}}
+            <div class="input-field col s12 m3">
 
-                            <span>
-                                {{ strtoupper($annex->board ?? '') }}
+                <select
+                    id="fipe-year"
+                    name="fipe[year_model]"
+                    {{ $fipeCodeValue ? '' : 'disabled' }}
+                >
 
-                                @if($annex->descriptiontypevehicle)
-                                    -
-                                    {{ $annex->descriptiontypevehicle }}
-                                @endif
-                            </span>
+                    @if($fipeYearValue)
 
-                        </label>
+                        <option
+                            value="{{ $fipeYearValue }}"
+                            selected
+                        >
+                            {{ $fipeYearDescription }}
+                        </option>
 
-                    </p>
+                    @else
+
+                        <option value="">
+                            Informe primeiro o código FIPE
+                        </option>
+
+                    @endif
+
+                </select>
+
+                <label for="fipe-year">
+                    Ano modelo *
+                </label>
+
+            </div>
+
+
+            {{-- VALOR ADICIONAL --}}
+            <div class="input-field col s12 m3">
+
+                <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    id="fipe-additional"
+                    name="fipe[additional]"
+                    value="{{ $fipeAdditionalValue }}"
+                >
+
+                <label
+                    for="fipe-additional"
+                    class="active"
+                >
+                    Valor adicional R$
+                </label>
+
+            </div>
+
+
+            <div
+                class="col s12 m3"
+                style="
+                    display:flex;
+                    align-items:center;
+                    min-height:70px;
+                "
+            >
+
+                <button
+                    type="button"
+                    id="btn-calculate-fipe"
+                    class="btn waves-effect waves-light orange"
+                    {{ $fipeYearValue ? '' : 'disabled' }}
+                >
+                    Calcular
+                </button>
+
+            </div>
+
+        </div>
+
+
+        {{-- CARREGANDO --}}
+        <div
+            id="fipe-loading"
+            style="display:none;"
+        >
+            <div class="progress">
+                <div class="indeterminate"></div>
+            </div>
+
+            <p class="center">
+                Consultando FIPE...
+            </p>
+        </div>
+
+
+        {{-- ERRO --}}
+        <div
+            id="fipe-error"
+            class="card-panel red lighten-4 red-text text-darken-4"
+            style="display:none;"
+        ></div>
+
+
+        {{-- RESULTADO --}}
+        <div
+            id="fipe-result-wrapper"
+            style="{{ $fipe ? '' : 'display:none;' }}"
+        >
+
+            <table class="centered responsive-table striped">
+
+                <thead>
+                    <tr>
+                        <th>Código FIPE</th>
+                        <th>Marca</th>
+                        <th>Modelo</th>
+                        <th>Preço</th>
+                        <th>Valor 90%</th>
+                        <th>Valor adicional</th>
+                        <th>Quota</th>
+                        <th>Referência</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr>
+
+                        <td id="result-fipe-code">
+                            {{ data_get($fipe, 'CodigoFipe', '') }}
+                        </td>
+
+                        <td id="result-fipe-brand">
+                            {{ data_get($fipe, 'Marca', '') }}
+                        </td>
+
+                        <td id="result-fipe-model">
+                            {{ data_get($fipe, 'Name', '') }}
+                        </td>
+
+                        <td id="result-fipe-price">
+                            @if(data_get($fipe, 'Preco') !== null)
+                                R$ {{ number_format((float) data_get($fipe, 'Preco'), 2, ',', '.') }}
+                            @endif
+                        </td>
+
+                        <td id="result-fipe-90">
+                            @if(data_get($fipe, 'PrecoNoventa') !== null)
+                                R$ {{ number_format((float) data_get($fipe, 'PrecoNoventa'), 2, ',', '.') }}
+                            @endif
+                        </td>
+
+                        <td id="result-fipe-additional">
+                            @if(data_get($fipe, 'Adicional') !== null)
+                                R$ {{ number_format((float) data_get($fipe, 'Adicional'), 2, ',', '.') }}
+                            @endif
+                        </td>
+
+                        <td id="result-fipe-quota">
+                            {{ data_get($fipe, 'Quota', '') }}
+                        </td>
+
+                        <td id="result-fipe-reference">
+                            {{ data_get($fipe, 'Referencia', '') }}
+                        </td>
+
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        {{-- CAMPOS OCULTOS DO RESULTADO --}}
+        <div id="fipe-hidden-result">
+
+            @if($fipe)
+
+                <input
+                    type="hidden"
+                    name="result[fipe_codigo]"
+                    value="{{ data_get($fipe, 'CodigoFipe', '') }}"
+                >
+
+                <input
+                    type="hidden"
+                    name="result[marca]"
+                    value="{{ data_get($fipe, 'Marca', '') }}"
+                >
+
+                <input
+                    type="hidden"
+                    name="result[name]"
+                    value="{{ data_get($fipe, 'Name', '') }}"
+                >
+
+                <input
+                    type="hidden"
+                    name="result[preco]"
+                    value="{{ data_get($fipe, 'Preco', 0) }}"
+                >
+
+                <input
+                    type="hidden"
+                    name="result[preco_noventa]"
+                    value="{{ data_get($fipe, 'PrecoNoventa', 0) }}"
+                >
+
+                <input
+                    type="hidden"
+                    name="result[additional]"
+                    value="{{ data_get($fipe, 'Adicional', 0) }}"
+                >
+
+                <input
+                    type="hidden"
+                    name="result[quota]"
+                    value="{{ data_get($fipe, 'Quota', 0) }}"
+                >
+
+                <input
+                    type="hidden"
+                    name="result[referencia]"
+                    value="{{ data_get($fipe, 'Referencia', '') }}"
+                >
+
+                <input
+                    type="hidden"
+                    name="result[ano_modelo]"
+                    value="{{ data_get($fipe, 'AnoModelo', '') }}"
+                >
+
+            @endif
+
+        </div>
+
+    </div>
+</div>
+
+
+@if(!$editing)
+
+    <div
+        id="annex-section"
+        class="col s12"
+        style="display:none;"
+    >
+        <div class="card-panel">
+
+            <div
+                style="
+                    display:flex;
+                    justify-content:space-between;
+                    align-items:center;
+                "
+            >
+                <h5>Anexos veículos</h5>
+
+                <button
+                    type="button"
+                    class="btn-floating green modal-trigger"
+                    data-target="annex-select-modal"
+                    title="Adicionar veículo"
+                >
+                    <i class="material-icons">add</i>
+                </button>
+            </div>
+
+
+            {{-- LISTA DOS VEÍCULOS SELECIONADOS --}}
+            <div id="selected-annex-list">
+
+                <p
+                    id="annex-empty-message"
+                    class="center grey-text"
+                >
+                    Nenhum registro encontrado.
+                </p>
+
+            </div>
+
+
+            {{-- CAMPOS ENVIADOS PARA O BACK --}}
+            <div id="annex-hidden-fields"></div>
+
+        </div>
+    </div>
+
+
+
+    {{-- MODAL DE SELEÇÃO --}}
+    <div
+        id="annex-select-modal"
+        class="modal"
+        style="max-height: 80%;"
+    >
+
+        <div
+            class="modal-content"
+            style="
+                padding-bottom: 0;
+            "
+        >
+
+            <div
+                style="
+                    display:flex;
+                    justify-content:space-between;
+                    align-items:center;
+                    margin-bottom:15px;
+                "
+            >
+                <h4 style="margin:0;">
+                    Anexos veículos
+                </h4>
+
+                <button
+                    type="button"
+                    class="modal-close btn-flat"
+                    title="Fechar"
+                >
+                    <i class="material-icons">
+                        close
+                    </i>
+                </button>
+            </div>
+
+
+            <div class="input-field">
+
+                <input
+                    id="annex-search"
+                    type="text"
+                    placeholder="Pesquisar pela placa"
+                >
+
+                <label
+                    for="annex-search"
+                    class="active"
+                >
+                    Placa
+                </label>
+
+            </div>
+
+
+            <div
+                id="annex-search-results"
+                style="
+                    max-height: 350px;
+                    overflow-y: auto;
+                    border-top: 1px solid #eee;
+                "
+            >
+
+                @forelse($availableAnnexVehicles ?? [] as $annex)
+
+                    <div
+                        class="annex-result-item"
+                        data-id="{{ $annex->idvehicle }}"
+                        data-board="{{ strtoupper($annex->board ?? '') }}"
+                        data-type="{{ $annex->descriptiontypevehicle ?? '' }}"
+                        style="
+                            padding:12px;
+                            border-bottom:1px solid #eee;
+                            cursor:pointer;
+                        "
+                    >
+
+                        <strong>
+                            {{ strtoupper($annex->board ?? '') }}
+                        </strong>
+
+                        @if($annex->descriptiontypevehicle)
+                            <br>
+
+                            <small>
+                                {{ $annex->descriptiontypevehicle }}
+                            </small>
+                        @endif
+
+                    </div>
 
                 @empty
 
-                    <p class="grey-text">
-                        Nenhum veículo disponível para vínculo.
+                    <p class="center grey-text">
+                        Nenhum registro encontrado.
                     </p>
 
                 @endforelse
@@ -1122,40 +1512,851 @@
         </div>
 
 
-        {{-- É AQUI QUE O JAVASCRIPT GERA:
-             annex[0][idvehicle]
-             annex[1][idvehicle]
-             ...
-        --}}
-        <div id="annex-hidden-fields"></div>
+        <div
+            class="modal-footer"
+            style="
+                position: sticky;
+                bottom: 0;
+                background: white;
+                border-top: 1px solid #eee;
+                z-index: 2;
+            "
+        >
+            <button
+                type="button"
+                class="modal-close btn-flat"
+            >
+                Fechar
+            </button>
+        </div>
 
     </div>
-
-</div> -->
-
+@endif
 
 <script>
 document.addEventListener(
     'DOMContentLoaded',
     function () {
 
+        /*
+         * MATERIALIZE
+         */
         if (window.M) {
+
             M.FormSelect.init(
-                document.querySelectorAll(
-                    'select'
-                )
+                document.querySelectorAll('select')
+            );
+
+            M.Modal.init(
+                document.querySelectorAll('.modal')
             );
         }
 
 
         /*
-         * COMBUSTÍVEL
+         * =========================================================
+         * FIPE
+         * =========================================================
          */
+
+        const calculateFipeButton =
+            document.getElementById(
+                'btn-calculate-fipe'
+            );
+
+        const fipeCode =
+            document.getElementById(
+                'fipe-code'
+            );
+
+        const fipeYear =
+            document.getElementById(
+                'fipe-year'
+            );
+
+        const fipeAdditional =
+            document.getElementById(
+                'fipe-additional'
+            );
+
+        const fipeLoading =
+            document.getElementById(
+                'fipe-loading'
+            );
+
+        const fipeError =
+            document.getElementById(
+                'fipe-error'
+            );
+
+        const fipeResultWrapper =
+            document.getElementById(
+                'fipe-result-wrapper'
+            );
+
+        const fipeHiddenResult =
+            document.getElementById(
+                'fipe-hidden-result'
+            );
+
+
+        /*
+         * MOSTRA ERRO FIPE
+         */
+        function showFipeError(message) {
+
+            if (!fipeError) {
+                return;
+            }
+
+            fipeError.textContent =
+                message;
+
+            fipeError.style.display =
+                'block';
+        }
+
+
+        /*
+         * LIMPA ERRO FIPE
+         */
+        function clearFipeError() {
+
+            if (!fipeError) {
+                return;
+            }
+
+            fipeError.textContent =
+                '';
+
+            fipeError.style.display =
+                'none';
+        }
+
+
+        /*
+         * REINICIALIZA SELECT MATERIALIZE
+         */
+        function refreshSelect(select) {
+
+            if (
+                !select
+                || !window.M
+            ) {
+                return;
+            }
+
+            const instance =
+                M.FormSelect.getInstance(
+                    select
+                );
+
+            if (instance) {
+                instance.destroy();
+            }
+
+            M.FormSelect.init(
+                select
+            );
+        }
+
+
+        /*
+         * LIMPA ANOS FIPE
+         */
+        function resetFipeYears() {
+
+            if (!fipeYear) {
+                return;
+            }
+
+            fipeYear.innerHTML = `
+                <option value="">
+                    Informe primeiro o código FIPE
+                </option>
+            `;
+
+            fipeYear.disabled =
+                true;
+
+            if (calculateFipeButton) {
+                calculateFipeButton.disabled =
+                    true;
+            }
+
+            refreshSelect(
+                fipeYear
+            );
+        }
+
+
+        /*
+         * CARREGA ANOS DISPONÍVEIS
+         */
+        async function loadFipeYears() {
+
+            if (
+                !fipeCode
+                || !fipeYear
+            ) {
+                return;
+            }
+
+            const code =
+                fipeCode.value
+                    .trim();
+
+            const idTypeVehicle =
+                document
+                    .getElementById(
+                        'idtypevehicle'
+                    )
+                    ?.value;
+
+
+            clearFipeError();
+
+
+            if (!code) {
+
+                resetFipeYears();
+
+                return;
+            }
+
+
+            if (!idTypeVehicle) {
+
+                resetFipeYears();
+
+                showFipeError(
+                    'Selecione primeiro o tipo do veículo.'
+                );
+
+                return;
+            }
+
+
+            fipeYear.disabled =
+                true;
+
+            fipeYear.innerHTML = `
+                <option value="">
+                    Carregando anos...
+                </option>
+            `;
+
+            if (calculateFipeButton) {
+                calculateFipeButton.disabled =
+                    true;
+            }
+
+            refreshSelect(
+                fipeYear
+            );
+
+
+            try {
+
+                const url =
+                    new URL(
+                        '{{ route('vehicle.fipe.years') }}',
+                        window.location.origin
+                    );
+
+
+                url.searchParams.set(
+                    'code',
+                    code
+                );
+
+                url.searchParams.set(
+                    'idtypevehicle',
+                    idTypeVehicle
+                );
+
+
+                const response =
+                    await fetch(
+                        url.toString(),
+                        {
+                            method: 'GET',
+
+                            headers: {
+                                'Accept':
+                                    'application/json'
+                            }
+                        }
+                    );
+
+
+                const data =
+                    await response.json();
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.message
+                        || 'Erro ao buscar anos FIPE.'
+                    );
+                }
+
+
+                /*
+                 * Aceita tanto:
+                 *
+                 * [
+                 *   { code: "2025-1", name: "2025 Gasolina" }
+                 * ]
+                 *
+                 * quanto:
+                 *
+                 * {
+                 *   years: [...]
+                 * }
+                 */
+                const years =
+                    Array.isArray(data)
+                        ? data
+                        : (
+                            data.years
+                            ?? data.data
+                            ?? []
+                        );
+
+
+                fipeYear.innerHTML = `
+                    <option value="">
+                        Escolher opção
+                    </option>
+                `;
+
+
+                if (
+                    !Array.isArray(years)
+                    || years.length === 0
+                ) {
+
+                    fipeYear.innerHTML = `
+                        <option value="">
+                            Nenhum ano encontrado
+                        </option>
+                    `;
+
+                    fipeYear.disabled =
+                        true;
+
+                    refreshSelect(
+                        fipeYear
+                    );
+
+                    showFipeError(
+                        'Nenhum ano encontrado para este código FIPE.'
+                    );
+
+                    return;
+                }
+
+
+                years.forEach(
+                    function (year) {
+
+                        const option =
+                            document.createElement(
+                                'option'
+                            );
+
+
+                        option.value =
+                            year.code
+                            ?? year.yearId
+                            ?? year.id
+                            ?? year.value
+                            ?? '';
+
+
+                        option.textContent =
+                            year.name
+                            ?? year.year
+                            ?? year.label
+                            ?? option.value;
+
+
+                        fipeYear.appendChild(
+                            option
+                        );
+                    }
+                );
+
+
+                fipeYear.disabled =
+                    false;
+
+
+                refreshSelect(
+                    fipeYear
+                );
+
+
+            } catch (error) {
+
+                fipeYear.innerHTML = `
+                    <option value="">
+                        Nenhum ano encontrado
+                    </option>
+                `;
+
+                fipeYear.disabled =
+                    true;
+
+
+                if (calculateFipeButton) {
+                    calculateFipeButton.disabled =
+                        true;
+                }
+
+
+                refreshSelect(
+                    fipeYear
+                );
+
+
+                showFipeError(
+                    error.message
+                    || 'Erro ao buscar anos FIPE.'
+                );
+            }
+        }
+
+
+        /*
+         * AO SAIR DO CÓDIGO FIPE
+         */
+        fipeCode?.addEventListener(
+            'blur',
+            loadFipeYears
+        );
+
+
+        /*
+         * SE ALTERAR O CÓDIGO,
+         * LIMPA O ANO ANTERIOR
+         */
+        fipeCode?.addEventListener(
+            'input',
+            function () {
+
+                resetFipeYears();
+
+                clearFipeError();
+
+                if (fipeResultWrapper) {
+                    fipeResultWrapper.style.display =
+                        'none';
+                }
+
+                if (fipeHiddenResult) {
+                    fipeHiddenResult.innerHTML =
+                        '';
+                }
+            }
+        );
+
+
+        /*
+         * LIBERA BOTÃO APÓS ESCOLHER ANO
+         */
+        fipeYear?.addEventListener(
+            'change',
+            function () {
+
+                if (!calculateFipeButton) {
+                    return;
+                }
+
+                calculateFipeButton.disabled =
+                    !this.value;
+            }
+        );
+
+
+        /*
+         * CALCULA FIPE
+         */
+        calculateFipeButton?.addEventListener(
+            'click',
+            async function () {
+
+                if (
+                    !fipeCode?.value.trim()
+                    || !fipeYear?.value.trim()
+                ) {
+
+                    showFipeError(
+                        'Informe o código FIPE e o ano modelo.'
+                    );
+
+                    return;
+                }
+
+
+                const idTypeVehicle =
+                    document
+                        .getElementById(
+                            'idtypevehicle'
+                        )
+                        ?.value;
+
+
+                if (!idTypeVehicle) {
+
+                    showFipeError(
+                        'Selecione o tipo do veículo.'
+                    );
+
+                    return;
+                }
+
+
+                clearFipeError();
+
+
+                if (fipeResultWrapper) {
+                    fipeResultWrapper.style.display =
+                        'none';
+                }
+
+
+                if (fipeLoading) {
+                    fipeLoading.style.display =
+                        'block';
+                }
+
+
+                calculateFipeButton.disabled =
+                    true;
+
+
+                try {
+
+                    const response =
+                        await fetch(
+                            '{{ route('vehicle.fipe.calculate') }}',
+                            {
+                                method: 'POST',
+
+                                headers: {
+
+                                    'Content-Type':
+                                        'application/json',
+
+                                    'Accept':
+                                        'application/json',
+
+                                    'X-CSRF-TOKEN':
+                                        '{{ csrf_token() }}'
+                                },
+
+                                body: JSON.stringify({
+
+                                    code:
+                                        fipeCode.value
+                                            .trim(),
+
+                                    year:
+                                        fipeYear.value,
+
+                                    idtypevehicle:
+                                        idTypeVehicle,
+
+                                    additional:
+                                        fipeAdditional?.value
+                                        || 0
+                                })
+                            }
+                        );
+
+
+                    const data =
+                        await response.json();
+
+
+                    if (!response.ok) {
+
+                        throw new Error(
+                            data.message
+                            || 'Erro ao consultar FIPE.'
+                        );
+                    }
+
+
+                    const resultCode =
+                        document.getElementById(
+                            'result-fipe-code'
+                        );
+
+                    const resultBrand =
+                        document.getElementById(
+                            'result-fipe-brand'
+                        );
+
+                    const resultModel =
+                        document.getElementById(
+                            'result-fipe-model'
+                        );
+
+                    const resultPrice =
+                        document.getElementById(
+                            'result-fipe-price'
+                        );
+
+                    const result90 =
+                        document.getElementById(
+                            'result-fipe-90'
+                        );
+
+                    const resultAdditional =
+                        document.getElementById(
+                            'result-fipe-additional'
+                        );
+
+                    const resultQuota =
+                        document.getElementById(
+                            'result-fipe-quota'
+                        );
+
+                    const resultReference =
+                        document.getElementById(
+                            'result-fipe-reference'
+                        );
+
+
+                    if (resultCode) {
+                        resultCode.textContent =
+                            data.fipe_codigo
+                            ?? '';
+                    }
+
+
+                    if (resultBrand) {
+                        resultBrand.textContent =
+                            data.marca
+                            ?? '';
+                    }
+
+
+                    if (resultModel) {
+                        resultModel.textContent =
+                            data.name
+                            ?? '';
+                    }
+
+
+                    if (resultPrice) {
+                        resultPrice.textContent =
+                            formatMoney(
+                                data.preco
+                            );
+                    }
+
+
+                    if (result90) {
+                        result90.textContent =
+                            formatMoney(
+                                data.preco_noventa
+                            );
+                    }
+
+
+                    if (resultAdditional) {
+                        resultAdditional.textContent =
+                            formatMoney(
+                                data.additional
+                            );
+                    }
+
+
+                    if (resultQuota) {
+                        resultQuota.textContent =
+                            data.quota
+                            ?? '';
+                    }
+
+
+                    if (resultReference) {
+                        resultReference.textContent =
+                            data.referencia
+                            ?? '';
+                    }
+
+
+                    /*
+                     * CAMPOS QUE SERÃO ENVIADOS
+                     * JUNTO COM O CADASTRO
+                     */
+                    if (fipeHiddenResult) {
+
+                        fipeHiddenResult.innerHTML = `
+
+                            <input
+                                type="hidden"
+                                name="result[fipe_codigo]"
+                                value="${escapeHtml(
+                                    data.fipe_codigo
+                                    ?? ''
+                                )}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="result[marca]"
+                                value="${escapeHtml(
+                                    data.marca
+                                    ?? ''
+                                )}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="result[name]"
+                                value="${escapeHtml(
+                                    data.name
+                                    ?? ''
+                                )}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="result[preco]"
+                                value="${data.preco ?? 0}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="result[preco_noventa]"
+                                value="${data.preco_noventa ?? 0}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="result[additional]"
+                                value="${data.additional ?? 0}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="result[quota]"
+                                value="${data.quota ?? 0}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="result[referencia]"
+                                value="${escapeHtml(
+                                    data.referencia
+                                    ?? ''
+                                )}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="result[ano_modelo]"
+                                value="${escapeHtml(
+                                    data.ano_modelo
+                                    ?? ''
+                                )}"
+                            >
+                        `;
+                    }
+
+
+                    if (fipeResultWrapper) {
+
+                        fipeResultWrapper.style.display =
+                            'block';
+                    }
+
+
+                } catch (error) {
+
+                    showFipeError(
+                        error.message
+                        || 'Erro ao consultar FIPE.'
+                    );
+
+                } finally {
+
+                    if (fipeLoading) {
+
+                        fipeLoading.style.display =
+                            'none';
+                    }
+
+
+                    /*
+                     * Só habilita novamente se
+                     * ainda existir um ano selecionado.
+                     */
+                    calculateFipeButton.disabled =
+                        !fipeYear?.value;
+                }
+            }
+        );
+
+
+        /*
+         * FORMATA DINHEIRO
+         */
+        function formatMoney(value) {
+
+            return Number(
+                value || 0
+            ).toLocaleString(
+                'pt-BR',
+                {
+                    style:
+                        'currency',
+
+                    currency:
+                        'BRL'
+                }
+            );
+        }
+
+
+        /*
+         * ESCAPA TEXTO PARA INPUT HIDDEN
+         */
+        function escapeHtml(value) {
+
+            const div =
+                document.createElement(
+                    'div'
+                );
+
+            div.textContent =
+                String(value);
+
+            return div.innerHTML;
+        }
+
+
+        /*
+         * =========================================================
+         * COMBUSTÍVEL
+         * =========================================================
+         */
+
         const fuel =
-            document.getElementById('fuel');
+            document.getElementById(
+                'fuel'
+            );
 
         const value =
-            document.getElementById('value');
+            document.getElementById(
+                'value'
+            );
 
         const annexSection =
             document.getElementById(
@@ -1182,67 +2383,111 @@ document.addEventListener(
                 'monthly-wrapper'
             );
 
+        const fipeSection =
+            document.getElementById(
+                'fipe-section'
+            );
+
 
         function updateFuelFields() {
 
             const noMotor =
                 fuel?.value === '6';
 
+
+            /*
+             * Sem motor:
+             * permite informar valor manualmente.
+             */
             if (value) {
-                value.readOnly = !noMotor;
+
+                value.readOnly =
+                    !noMotor;
             }
 
+
+            /*
+             * Anexos
+             */
             if (annexSection) {
+
                 annexSection.style.display =
                     noMotor
                         ? 'none'
                         : 'block';
             }
 
+
+            /*
+             * FIPE
+             */
+            if (fipeSection) {
+
+                fipeSection.style.display =
+                    noMotor
+                        ? 'none'
+                        : 'block';
+            }
+
+
+            /*
+             * Campos do motor
+             */
             if (motorFields) {
+
                 motorFields.style.display =
                     noMotor
                         ? 'none'
                         : 'block';
             }
 
+
             if (motorDetails) {
+
                 motorDetails.style.display =
                     noMotor
                         ? 'none'
                         : 'block';
             }
 
+
             document
                 .querySelectorAll(
                     '.motor-only'
                 )
-                .forEach(function (element) {
+                .forEach(
+                    function (element) {
 
-                    element.style.display =
-                        noMotor
-                            ? 'none'
-                            : 'block';
+                        element.style.display =
+                            noMotor
+                                ? 'none'
+                                : 'block';
+                    }
+                );
 
-                });
 
-
+            /*
+             * QUOTA
+             */
             if (quotaWrapper) {
+
                 quotaWrapper.style.display =
                     noMotor
                         ? 'block'
                         : 'none';
             }
 
+
+            /*
+             * MENSALIDADE
+             */
             if (monthlyWrapper) {
 
                 monthlyWrapper.className =
                     noMotor
                         ? 'input-field col s12 m8'
                         : 'input-field col s12 m12';
-
             }
-
         }
 
 
@@ -1251,12 +2496,16 @@ document.addEventListener(
             updateFuelFields
         );
 
+
         updateFuelFields();
 
 
         /*
+         * =========================================================
          * MARCA -> MODELO
+         * =========================================================
          */
+
         const brand =
             document.getElementById(
                 'idbrandvehicle'
@@ -1270,34 +2519,41 @@ document.addEventListener(
 
         function filterModels() {
 
-            if (!brand || !model) {
+            if (
+                !brand
+                || !model
+            ) {
                 return;
             }
+
 
             const brandId =
                 brand.value;
 
 
             Array
-                .from(model.options)
-                .forEach(function (option) {
+                .from(
+                    model.options
+                )
+                .forEach(
+                    function (option) {
 
-                    if (!option.value) {
-                        return;
+                        if (!option.value) {
+                            return;
+                        }
+
+
+                        option.hidden =
+                            option.dataset.brand
+                            && option.dataset.brand
+                                !== brandId;
                     }
-
-                    option.hidden =
-                        option.dataset.brand
-                        && option.dataset.brand
-                            !== brandId;
-
-                });
+                );
 
 
-            if (window.M) {
-                M.FormSelect.init(model);
-            }
-
+            refreshSelect(
+                model
+            );
         }
 
 
@@ -1305,19 +2561,23 @@ document.addEventListener(
             'change',
             function () {
 
-                model.value = '';
+                model.value =
+                    '';
 
                 filterModels();
-
             }
         );
+
 
         filterModels();
 
 
         /*
+         * =========================================================
          * ESTADO -> CIDADE
+         * =========================================================
          */
+
         const state =
             document.getElementById(
                 'idstate'
@@ -1331,34 +2591,41 @@ document.addEventListener(
 
         function filterCities() {
 
-            if (!state || !city) {
+            if (
+                !state
+                || !city
+            ) {
                 return;
             }
+
 
             const stateId =
                 state.value;
 
 
             Array
-                .from(city.options)
-                .forEach(function (option) {
+                .from(
+                    city.options
+                )
+                .forEach(
+                    function (option) {
 
-                    if (!option.value) {
-                        return;
+                        if (!option.value) {
+                            return;
+                        }
+
+
+                        option.hidden =
+                            option.dataset.state
+                            && option.dataset.state
+                                !== stateId;
                     }
-
-                    option.hidden =
-                        option.dataset.state
-                        && option.dataset.state
-                            !== stateId;
-
-                });
+                );
 
 
-            if (window.M) {
-                M.FormSelect.init(city);
-            }
-
+            refreshSelect(
+                city
+            );
         }
 
 
@@ -1366,88 +2633,344 @@ document.addEventListener(
             'change',
             function () {
 
-                city.value = '';
+                city.value =
+                    '';
 
                 filterCities();
-
             }
         );
+
 
         filterCities();
 
 
         /*
+         * =========================================================
          * VEÍCULOS ANEXOS
-         *
-         * Seu Controller espera:
-         *
-         * annex[0][idvehicle]
-         * annex[1][idvehicle]
+         * =========================================================
          */
-        const annexContainer =
+
+        const selectedVehicles =
+            new Map();
+
+        const searchInput =
+            document.getElementById(
+                'annex-search'
+            );
+
+        const resultItems =
+            document.querySelectorAll(
+                '.annex-result-item'
+            );
+
+        const selectedList =
+            document.getElementById(
+                'selected-annex-list'
+            );
+
+        const hiddenContainer =
             document.getElementById(
                 'annex-hidden-fields'
             );
 
 
-        function rebuildAnnexFields() {
+        /*
+         * PESQUISA POR PLACA
+         */
+        searchInput?.addEventListener(
+            'input',
+            function () {
 
-            if (!annexContainer) {
+                const search =
+                    this.value
+                        .toUpperCase()
+                        .trim();
+
+
+                resultItems.forEach(
+                    function (item) {
+
+                        const board =
+                            (
+                                item.dataset.board
+                                ?? ''
+                            ).toUpperCase();
+
+
+                        item.style.display =
+                            board.includes(
+                                search
+                            )
+                                ? 'block'
+                                : 'none';
+                    }
+                );
+            }
+        );
+
+
+        /*
+         * SELECIONAR VEÍCULO
+         */
+        resultItems.forEach(
+            function (item) {
+
+                item.addEventListener(
+                    'click',
+                    function () {
+
+                        const id =
+                            this.dataset.id;
+
+                        const board =
+                            this.dataset.board;
+
+                        const type =
+                            this.dataset.type;
+
+
+                        if (!id) {
+                            return;
+                        }
+
+
+                        if (
+                            selectedVehicles.has(
+                                id
+                            )
+                        ) {
+                            return;
+                        }
+
+
+                        selectedVehicles.set(
+                            id,
+                            {
+                                id:
+                                    id,
+
+                                board:
+                                    board,
+
+                                type:
+                                    type
+                            }
+                        );
+
+
+                        rebuildSelectedVehicles();
+
+
+                        /*
+                         * FECHA MODAL
+                         */
+                        if (window.M) {
+
+                            const modalElement =
+                                document.getElementById(
+                                    'annex-select-modal'
+                                );
+
+
+                            if (modalElement) {
+
+                                const modal =
+                                    M.Modal.getInstance(
+                                        modalElement
+                                    );
+
+
+                                modal?.close();
+                            }
+                        }
+                    }
+                );
+            }
+        );
+
+
+        /*
+         * RECRIA LISTA + INPUTS
+         */
+        function rebuildSelectedVehicles() {
+
+            if (
+                !selectedList
+                || !hiddenContainer
+            ) {
                 return;
             }
 
-            annexContainer.innerHTML = '';
+
+            selectedList.innerHTML =
+                '';
+
+            hiddenContainer.innerHTML =
+                '';
 
 
-            const checked =
-                document.querySelectorAll(
-                    '.annex-checkbox:checked'
-                );
+            if (
+                selectedVehicles.size === 0
+            ) {
+
+                selectedList.innerHTML = `
+                    <p class="center grey-text">
+                        Nenhum registro encontrado.
+                    </p>
+                `;
+
+                return;
+            }
 
 
-            checked.forEach(
-                function (checkbox, index) {
+            let index =
+                0;
 
-                    const input =
+
+            selectedVehicles.forEach(
+                function (vehicle) {
+
+                    const row =
+                        document.createElement(
+                            'div'
+                        );
+
+
+                    row.style.cssText = `
+                        display:flex;
+                        justify-content:space-between;
+                        align-items:center;
+                        padding:12px 5px;
+                        border-bottom:1px solid #eee;
+                    `;
+
+
+                    row.innerHTML = `
+
+                        <div>
+
+                            <strong>
+                                ${escapeHtml(
+                                    vehicle.board
+                                    ?? ''
+                                )}
+                            </strong>
+
+                            ${
+                                vehicle.type
+
+                                    ? `
+                                        <br>
+
+                                        <small>
+                                            ${escapeHtml(
+                                                vehicle.type
+                                            )}
+                                        </small>
+                                    `
+
+                                    : ''
+                            }
+
+                        </div>
+
+
+                        <button
+                            type="button"
+                            class="btn-flat red-text"
+                            data-remove-annex="${escapeHtml(
+                                vehicle.id
+                            )}"
+                            title="Remover"
+                        >
+
+                            <i class="material-icons">
+                                delete
+                            </i>
+
+                        </button>
+                    `;
+
+
+                    selectedList.appendChild(
+                        row
+                    );
+
+
+                    /*
+                     * INPUT QUE O LARAVEL RECEBE:
+                     *
+                     * annex[0][idvehicle]
+                     */
+                    const hidden =
                         document.createElement(
                             'input'
                         );
 
-                    input.type =
+
+                    hidden.type =
                         'hidden';
 
-                    input.name =
-                        'annex['
-                        + index
-                        + '][idvehicle]';
 
-                    input.value =
-                        checkbox.value;
+                    hidden.name =
+                        `annex[${index}][idvehicle]`;
 
-                    annexContainer
-                        .appendChild(input);
 
+                    hidden.value =
+                        vehicle.id;
+
+
+                    hiddenContainer.appendChild(
+                        hidden
+                    );
+
+
+                    index++;
                 }
             );
 
+
+            /*
+             * REMOVER ANEXO
+             */
+            document
+                .querySelectorAll(
+                    '[data-remove-annex]'
+                )
+                .forEach(
+                    function (button) {
+
+                        button.addEventListener(
+                            'click',
+                            function () {
+
+                                const id =
+                                    this.dataset
+                                        .removeAnnex;
+
+
+                                selectedVehicles.delete(
+                                    id
+                                );
+
+
+                                rebuildSelectedVehicles();
+                            }
+                        );
+                    }
+                );
         }
 
+        /*
+         * ESTADO INICIAL DA FIPE
+         */
+        if (
+            fipeYear
+            && !fipeYear.value
+        ) {
 
-        document
-            .querySelectorAll(
-                '.annex-checkbox'
-            )
-            .forEach(function (checkbox) {
-
-                checkbox.addEventListener(
-                    'change',
-                    rebuildAnnexFields
-                );
-
-            });
-
-
-        rebuildAnnexFields();
+            resetFipeYears();
+        }
 
     }
 );

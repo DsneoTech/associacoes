@@ -43,7 +43,8 @@ class ExternalFipeProvider implements FipeProviderInterface
 
         if (!$response->successful()) {
             throw new RuntimeException(
-                'Não foi possível consultar a FIPE.'
+                $response->json('error')
+                ?? 'Não foi possível consultar a FIPE.'
             );
         }
 
@@ -55,6 +56,57 @@ class ExternalFipeProvider implements FipeProviderInterface
         ) {
             throw new RuntimeException(
                 'A API FIPE não retornou dados para o veículo.'
+            );
+        }
+
+        return $data;
+    }
+
+    public function getYears(
+        string $fipeCode,
+        string $vehicleType
+    ): array {
+        $baseUrl = rtrim(
+            config('services.fipe.url'),
+            '/'
+        );
+
+        $request = Http::timeout(30)
+            ->retry(2, 1000)
+            ->acceptJson();
+
+        $token = config(
+            'services.fipe.token'
+        );
+
+        if ($token) {
+            $request = $request->withHeaders([
+                'X-Subscription-Token' => $token,
+            ]);
+        }
+
+        $response = $request->get(
+            "{$baseUrl}/{$vehicleType}/{$fipeCode}/years"
+        );
+
+        if ($response->status() === 429) {
+            throw new RuntimeException(
+                'Limite diário da API FIPE atingido.'
+            );
+        }
+
+        if (!$response->successful()) {
+            throw new RuntimeException(
+                $response->json('error')
+                ?? 'Não foi possível buscar os anos disponíveis na FIPE.'
+            );
+        }
+
+        $data = $response->json();
+
+        if (!is_array($data)) {
+            throw new RuntimeException(
+                'A API FIPE retornou uma resposta inválida.'
             );
         }
 

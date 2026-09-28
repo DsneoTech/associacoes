@@ -9,4 +9,9 @@ interface FipeProviderInterface
         string $yearId,
         string $vehicleType
     ): array;
+
+    public function getYears(
+        string $fipeCode,
+        string $vehicleType
+    ): array;
 }

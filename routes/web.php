@@ -564,4 +564,17 @@ Route::middleware('auth')
             '/{idInspection}/pdf',
             [VistoriaController::class, 'pdf']
         )->name('overhaul.pdf');
+
+        Route::post(
+            '/vehicle/fipe/calculate',
+            [VeiculoController::class, 'calculateFipe']
+        )
+            ->middleware('auth')
+            ->name('vehicle.fipe.calculate');
+
+        Route::get(
+            '/vehicle/fipe/years',
+            [VeiculoController::class, 'fipeYears']
+        )->name('vehicle.fipe.years');
+
     });

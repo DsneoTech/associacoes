@@ -942,22 +942,6 @@
                 Voltar
             </a>
 
-
-            <a
-                href="{{ route(
-                    'vehicle.edit',
-                    $v('idvehicle')
-                    ?: $v('idVeiculo')
-                ) }}"
-                class="btn right"
-            >
-                <i class="material-icons left">
-                    edit
-                </i>
-
-                Editar
-            </a>
-
         </div>
 
     </div>
