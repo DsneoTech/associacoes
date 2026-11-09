@@ -2,6 +2,7 @@
 
 namespace App\Services\Fipe;
 
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -17,8 +18,19 @@ class ExternalFipeProvider implements FipeProviderInterface
             '/'
         );
 
+        /*
+         * Repete só em falha de conexão ou erro 5xx; demais
+         * status (404, 429...) são tratados abaixo.
+         */
         $request = Http::timeout(30)
-            ->retry(2, 1000)
+            ->retry(
+                2,
+                1000,
+                fn ($exception) =>
+                    !($exception instanceof RequestException)
+                    || $exception->response->serverError(),
+                throw: false
+            )
             ->acceptJson();
 
         $token = config(
@@ -36,7 +48,7 @@ class ExternalFipeProvider implements FipeProviderInterface
         );
 
         if ($response->status() === 429) {
-            throw new RuntimeException(
+            throw new FipeRateLimitException(
                 'Limite diário da API FIPE atingido.'
             );
         }
@@ -71,8 +83,19 @@ class ExternalFipeProvider implements FipeProviderInterface
             '/'
         );
 
+        /*
+         * Repete só em falha de conexão ou erro 5xx; demais
+         * status (404, 429...) são tratados abaixo.
+         */
         $request = Http::timeout(30)
-            ->retry(2, 1000)
+            ->retry(
+                2,
+                1000,
+                fn ($exception) =>
+                    !($exception instanceof RequestException)
+                    || $exception->response->serverError(),
+                throw: false
+            )
             ->acceptJson();
 
         $token = config(
@@ -90,7 +113,7 @@ class ExternalFipeProvider implements FipeProviderInterface
         );
 
         if ($response->status() === 429) {
-            throw new RuntimeException(
+            throw new FipeRateLimitException(
                 'Limite diário da API FIPE atingido.'
             );
         }

@@ -74,6 +74,45 @@ class MenuService
                     WHEN '/vistoria-listar'
                     THEN '/overhaul'
 
+                    WHEN '/sinistro-listar'
+                    THEN '/sinister'
+
+                    WHEN '/sinistro-cadastrar'
+                    THEN '/sinister/create'
+
+                    WHEN '/lancamentos-listar'
+                    THEN '/entry'
+
+                    WHEN '/lancamentos-cadastrar'
+                    THEN '/entry/create'
+
+                    WHEN '/mala-direta'
+                    THEN '/direct-mail'
+
+                    WHEN '/relatorios-mensalidade-quota'
+                    THEN '/report/monthly-quota'
+
+                    WHEN '/relatorios-sinistro'
+                    THEN '/report/sinisters'
+
+                    WHEN '/relatorios-mensalidade-simples'
+                    THEN '/report/simple-monthly'
+
+                    WHEN '/relatorios-balancete-financeiro'
+                    THEN '/report/balance'
+
+                    WHEN '/relatorios-fluxo-caixa'
+                    THEN '/report/cash-flow'
+
+                    WHEN '/relatorios-veiculos'
+                    THEN '/report/vehicles'
+
+                    WHEN '/relatorios-veiculos-motor'
+                    THEN '/report/vehicles-engine'
+
+                    WHEN '/relatorios-associados'
+                    THEN '/report/associates'
+
                     ELSE sys_ModuloPermissao.Link
 
                     END as Link

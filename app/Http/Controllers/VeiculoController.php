@@ -165,6 +165,10 @@ class VeiculoController extends Controller
                 );
         }
 
+        if ((int) $vehicle->status !== 1) {
+            return $this->disabledVehicleRedirect($id);
+        }
+
         $data =
             $this->getFormData($id);
 
@@ -181,6 +185,13 @@ class VeiculoController extends Controller
         Request $request,
         int $id
     ) {
+        $vehicle =
+            $this->service->find($id);
+
+        if ($vehicle && (int) $vehicle->status !== 1) {
+            return $this->disabledVehicleRedirect($id);
+        }
+
         $validated =
             $this->validateVehicle(
                 $request
@@ -291,12 +302,45 @@ class VeiculoController extends Controller
     public function disableReason(
         int $id
     ) {
-        return response()->json(
+        $reason =
             $this->service
                 ->getDisableReason(
                     $id
-                )
-        );
+                );
+
+        if (!$reason) {
+            return response()->json([
+                'message' =>
+                    'Motivo de desativação não encontrado.',
+            ], 404);
+        }
+
+        return response()->json([
+            'id' => $reason->idMotivoExclusao,
+            'description' => $reason->descricao,
+            'date' => $reason->data,
+        ]);
+    }
+
+    public function motoristContacts(
+        int $idPerson
+    ) {
+        $contacts =
+            $this->service
+                ->getMotoristContacts(
+                    $idPerson
+                );
+
+        if ($contacts === null) {
+            return response()->json([
+                'message' =>
+                    'Motorista não encontrado.',
+            ], 404);
+        }
+
+        return response()->json([
+            'contacts' => $contacts,
+        ]);
     }
 
     public function updateFipe(
@@ -317,6 +361,40 @@ class VeiculoController extends Controller
             );
     }
 
+    /**
+     * Tela "Atualizar FIPE" (sistema antigo: /atualizar-fipe).
+     */
+    public function fipe()
+    {
+        return view(
+            'vehicle.fipe',
+            $this->service->fipeUpdateSummary()
+        );
+    }
+
+    /**
+     * Processa um lote da atualização FIPE (chamado pela tela
+     * em sequência até não restar veículos pendentes).
+     */
+    public function updateFipeBatch(
+        Request $request
+    ) {
+        $validated = $request->validate([
+            'skip' => 'nullable|array',
+            'skip.*' => 'integer',
+        ]);
+
+        // Cada consulta à API pode demorar; evita estourar o tempo do PHP
+        set_time_limit(300);
+
+        return response()->json(
+            $this->service->processFipeBatch(
+                5,
+                $validated['skip'] ?? []
+            )
+        );
+    }
+
     public function updateAllFipe()
     {
         $result =
@@ -331,6 +409,24 @@ class VeiculoController extends Controller
                 'success',
                 $result['total']
                 . ' veículos foram enviados para atualização da FIPE.'
+            );
+    }
+
+    /**
+     * Veículo desativado não pode ser editado: salvar o
+     * reativaria sem passar pela reativação.
+     */
+    private function disabledVehicleRedirect(
+        int $id
+    ) {
+        return redirect()
+            ->route(
+                'vehicle.show',
+                $id
+            )
+            ->with(
+                'error',
+                'Veículo desativado não pode ser editado. Reative-o primeiro.'
             );
     }
 
@@ -422,10 +518,16 @@ class VeiculoController extends Controller
             'documentnumber' =>
                 'nullable|string|max:45',
 
+            // Sistema antigo: mensalidade sempre obrigatória
             'monthlypayment' =>
-                'nullable|numeric|min:0',
+                'required|numeric|min:0',
 
+            // Sistema antigo: valor obrigatório para "Sem Motor"
             'value' =>
+                'nullable|required_if:fuel,6|numeric|min:0',
+
+            // Sistema antigo: usado apenas na aproctec
+            'admintax' =>
                 'nullable|numeric|min:0',
 
             'manufactureyear' =>
@@ -529,6 +631,12 @@ class VeiculoController extends Controller
 
             'result.ano_modelo' =>
                 'nullable|string|max:45',
+        ], [
+            'value.required_if' =>
+                'O valor é obrigatório para veículos sem motor.',
+
+            'monthlypayment.required' =>
+                'Informe a mensalidade.',
         ]);
     }
 

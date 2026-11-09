@@ -15,6 +15,11 @@ use App\Http\Controllers\PermissaoController;
 use App\Http\Controllers\MovimentoController;
 use App\Http\Controllers\AssociadoController;
 use App\Http\Controllers\EventoController;
+use App\Http\Controllers\SinistroController;
+use App\Http\Controllers\LancamentoController;
+use App\Http\Controllers\MalaDiretaController;
+use App\Http\Controllers\PerfilController;
+use App\Http\Controllers\RelatorioController;
 use App\Http\Controllers\VeiculoController;
 use App\Http\Controllers\VistoriaController;
 
@@ -33,6 +38,16 @@ Route::post('/login', [LoginController::class, 'authenticate'])
 Route::post('/logout', [LoginController::class, 'logout'])
     ->name('logout');
 
+/*
+ * Criar nova senha (senha do sistema antigo ou senha padrão).
+ * Só funciona logo depois de conferir a senha atual no login.
+ */
+Route::get('/new-password', [LoginController::class, 'createPassword'])
+    ->name('password.create');
+
+Route::post('/new-password', [LoginController::class, 'storePassword'])
+    ->name('password.store');
+
 
 /*
 |--------------------------------------------------------------------------
@@ -47,9 +62,6 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/consult-vehicle', [HomeController::class, 'consultVehicle'])
         ->name('consult.vehicle');
-
-    Route::post('/quit-item', [HomeController::class, 'quitItem'])
-        ->name('quit.item');
 });
 
 
@@ -462,6 +474,272 @@ Route::middleware('auth')
     });
 
 Route::middleware('auth')
+    ->prefix('report')
+    ->name('report.')
+    ->group(function () {
+
+        Route::get(
+            '/monthly-quota',
+            [RelatorioController::class, 'monthlyQuota']
+        )->name('monthly-quota');
+
+        Route::get(
+            '/monthly-quota/pdf',
+            [RelatorioController::class, 'monthlyQuotaPdf']
+        )->name('monthly-quota.pdf');
+
+        Route::get(
+            '/sinisters',
+            [RelatorioController::class, 'sinisters']
+        )->name('sinisters');
+
+        Route::get(
+            '/sinisters/pdf',
+            [RelatorioController::class, 'sinistersPdf']
+        )->name('sinisters.pdf');
+
+        Route::get(
+            '/simple-monthly',
+            [RelatorioController::class, 'simpleMonthly']
+        )->name('simple-monthly');
+
+        Route::get(
+            '/simple-monthly/pdf',
+            [RelatorioController::class, 'simpleMonthlyPdf']
+        )->name('simple-monthly.pdf');
+
+        Route::get(
+            '/simple-monthly/excel',
+            [RelatorioController::class, 'simpleMonthlyExcel']
+        )->name('simple-monthly.excel');
+
+        Route::get(
+            '/balance',
+            [RelatorioController::class, 'balance']
+        )->name('balance');
+
+        Route::get(
+            '/balance/pdf',
+            [RelatorioController::class, 'balancePdf']
+        )->name('balance.pdf');
+
+        Route::get(
+            '/cash-flow',
+            [RelatorioController::class, 'cashFlow']
+        )->name('cash-flow');
+
+        Route::get(
+            '/cash-flow/pdf',
+            [RelatorioController::class, 'cashFlowPdf']
+        )->name('cash-flow.pdf');
+
+        Route::get(
+            '/vehicles',
+            [RelatorioController::class, 'vehicles']
+        )->name('vehicles');
+
+        Route::get(
+            '/vehicles/pdf',
+            [RelatorioController::class, 'vehiclesPdf']
+        )->name('vehicles.pdf');
+
+        Route::get(
+            '/vehicles/excel',
+            [RelatorioController::class, 'vehiclesExcel']
+        )->name('vehicles.excel');
+
+        Route::get(
+            '/vehicles-engine',
+            [RelatorioController::class, 'vehiclesEngine']
+        )->name('vehicles-engine');
+
+        Route::get(
+            '/vehicles-engine/pdf',
+            [RelatorioController::class, 'vehiclesEnginePdf']
+        )->name('vehicles-engine.pdf');
+
+        Route::get(
+            '/associates',
+            [RelatorioController::class, 'associates']
+        )->name('associates');
+
+        Route::get(
+            '/associates/pdf',
+            [RelatorioController::class, 'associatesPdf']
+        )->name('associates.pdf');
+
+        Route::get(
+            '/associates/excel',
+            [RelatorioController::class, 'associatesExcel']
+        )->name('associates.excel');
+    });
+
+Route::middleware('auth')
+    ->prefix('profile')
+    ->name('profile.')
+    ->group(function () {
+
+        Route::get(
+            '/',
+            [PerfilController::class, 'show']
+        )->name('show');
+
+        Route::put(
+            '/password',
+            [PerfilController::class, 'updatePassword']
+        )->name('password');
+    });
+
+Route::middleware('auth')
+    ->prefix('direct-mail')
+    ->name('direct-mail.')
+    ->group(function () {
+
+        Route::get(
+            '/',
+            [MalaDiretaController::class, 'index']
+        )->name('index');
+
+        Route::post(
+            '/',
+            [MalaDiretaController::class, 'send']
+        )->name('send');
+    });
+
+Route::middleware('auth')
+    ->prefix('entry')
+    ->name('entry.')
+    ->group(function () {
+
+        Route::get(
+            '/',
+            [LancamentoController::class, 'index']
+        )->name('index');
+
+        Route::get(
+            '/create',
+            [LancamentoController::class, 'create']
+        )->name('create');
+
+        Route::post(
+            '/',
+            [LancamentoController::class, 'store']
+        )->name('store');
+
+        /*
+         * Consulta usada pelo modal de itens (antes de /{id}).
+         */
+        Route::get(
+            '/rubrics/{idRubric}/subrubrics',
+            [LancamentoController::class, 'subRubrics']
+        )->name('subrubrics');
+
+        Route::get(
+            '/{id}',
+            [LancamentoController::class, 'show']
+        )->name('show');
+
+        Route::get(
+            '/{id}/edit',
+            [LancamentoController::class, 'edit']
+        )->name('edit');
+
+        Route::put(
+            '/{id}',
+            [LancamentoController::class, 'update']
+        )->name('update');
+
+        Route::delete(
+            '/{id}',
+            [LancamentoController::class, 'destroy']
+        )->name('destroy');
+
+        Route::patch(
+            '/{id}/restore',
+            [LancamentoController::class, 'restore']
+        )->name('restore');
+    });
+
+Route::middleware('auth')
+    ->prefix('sinister')
+    ->name('sinister.')
+    ->group(function () {
+
+        Route::get(
+            '/',
+            [SinistroController::class, 'index']
+        )->name('index');
+
+        Route::get(
+            '/create',
+            [SinistroController::class, 'create']
+        )->name('create');
+
+        Route::post(
+            '/',
+            [SinistroController::class, 'store']
+        )->name('store');
+
+        /*
+         * As consultas precisam ficar antes de /{id}.
+         */
+        Route::get(
+            '/associates/search',
+            [SinistroController::class, 'searchAssociates']
+        )->name('associates.search');
+
+        Route::get(
+            '/associates/{idPerson}/vehicles',
+            [SinistroController::class, 'associateVehicles']
+        )->name('associates.vehicles');
+
+        Route::get(
+            '/vehicle',
+            [SinistroController::class, 'vehicleByBoard']
+        )->name('vehicle');
+
+        Route::get(
+            '/{id}',
+            [SinistroController::class, 'show']
+        )->name('show');
+
+        Route::get(
+            '/{id}/edit',
+            [SinistroController::class, 'edit']
+        )->name('edit');
+
+        Route::put(
+            '/{id}',
+            [SinistroController::class, 'update']
+        )->name('update');
+
+        Route::delete(
+            '/{id}',
+            [SinistroController::class, 'destroy']
+        )->name('destroy');
+
+        Route::patch(
+            '/{id}/restore',
+            [SinistroController::class, 'restore']
+        )->name('restore');
+
+        Route::post(
+            '/{id}/progress',
+            [SinistroController::class, 'storeProgress']
+        )->name('progress.store');
+
+        Route::delete(
+            '/{id}/progress/{idProgress}',
+            [SinistroController::class, 'destroyProgress']
+        )->name('progress.destroy');
+
+        Route::patch(
+            '/{id}/progress/{idProgress}/restore',
+            [SinistroController::class, 'restoreProgress']
+        )->name('progress.restore');
+    });
+
+Route::middleware('auth')
     ->prefix('vehicle')
     ->group(function () {
 
@@ -490,10 +768,25 @@ Route::middleware('auth')
          * estas rotas precisam ficar antes de /{id}.
          */
 
+        Route::get(
+            '/fipe',
+            [VeiculoController::class, 'fipe']
+        )->name('vehicle.fipe');
+
+        Route::post(
+            '/fipe/update-batch',
+            [VeiculoController::class, 'updateFipeBatch']
+        )->name('vehicle.fipe.update-batch');
+
         Route::post(
             '/fipe/update-all',
             [VeiculoController::class, 'updateAllFipe']
         )->name('vehicle.fipe.update-all');
+
+        Route::get(
+            '/motorist/{idPerson}/contacts',
+            [VeiculoController::class, 'motoristContacts']
+        )->name('vehicle.motorist-contacts');
 
         Route::get(
             '/{id}',

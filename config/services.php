@@ -35,6 +35,24 @@ return [
         ],
     ],
 
+    /*
+     * Endereço onde ficam os arquivos do sistema antigo (pasta includes/),
+     * usados pelos anexos já gravados como "includes/...".
+     * Sem valor, usa o endereço do próprio Laravel (public/includes).
+     */
+    'legacy_files' => [
+        'url' => env('LEGACY_FILES_URL'),
+    ],
+
+    /*
+     * Senhas do sistema antigo (CodeIgniter 3, biblioteca Encrypt).
+     * Copie para o .env o valor de $config['encryption_key']
+     * do application/config/config.php do backend antigo.
+     */
+    'legacy_passwords' => [
+        'key' => env('LEGACY_ENCRYPTION_KEY'),
+    ],
+
     'fipe' => [
         'url' => env(
             'FIPE_API_URL',

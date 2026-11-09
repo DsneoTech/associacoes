@@ -17,21 +17,38 @@
 
     $fuel = (string) $getValue('fuel');
 
-    $selectedAnnex = collect(
-        old(
-            'annex',
-            data_get($vehicle ?? [], 'annex', [])
-        )
+    $isAproctec = strtolower(
+        (string) config('app.association_name')
+    ) === 'aproctec';
+
+    /*
+     * Anexos já selecionados:
+     * - após erro de validação: os enviados no formulário;
+     * - na edição: os anexos ativos do veículo (sistema antigo).
+     */
+    $annexLookup = collect($availableAnnexVehicles ?? [])
+        ->concat(data_get($vehicle ?? [], 'annex', []))
+        ->keyBy(fn ($item) => (int) data_get($item, 'idvehicle'));
+
+    $initialAnnex = collect(
+        old('annex') !== null
+            ? old('annex', [])
+            : collect(data_get($vehicle ?? [], 'annex', []))
+                ->filter(fn ($item) => (int) data_get($item, 'status', 1) === 1)
+                ->all()
     )
-    ->map(function ($item) {
-        return (int) (
-            data_get($item, 'idvehicle')
-            ?? data_get($item, 'idVeiculo')
-            ?? $item
-        );
+    ->map(function ($item) use ($annexLookup) {
+        $id = (int) data_get($item, 'idvehicle');
+        $info = $annexLookup->get($id);
+
+        return [
+            'id' => (string) $id,
+            'board' => strtoupper((string) data_get($info, 'board', '')),
+            'type' => (string) data_get($info, 'descriptiontypevehicle', ''),
+        ];
     })
-    ->values()
-    ->all();
+    ->filter(fn ($item) => $item['id'] !== '0')
+    ->values();
 
     $colors = [
         1 => 'Amarelo',
@@ -106,6 +123,17 @@
     $fipeAdditionalValue = old(
         'fipe.additional',
         data_get($fipe, 'Adicional', 0)
+    );
+
+    /*
+     * Sistema antigo: a quota exibida/enviada na FIPE é a do
+     * veículo (tb_Veiculo.Quota). tb_Fipe.Quota não era gravada
+     * e fica vazia nos registros antigos.
+     */
+    $fipeQuotaValue = old(
+        'result.quota',
+        data_get($vehicle ?? [], 'quota')
+            ?? data_get($fipe, 'Quota', 0)
     );
 @endphp
 
@@ -576,16 +604,18 @@
 
             <div class="input-field col s12 m4">
 
+                {{-- Sistema antigo: editável e obrigatório só para "Sem Motor" (ver updateFuelFields) --}}
                 <input
                     id="value"
                     name="value"
                     type="number"
                     step="0.01"
+                    min="0"
                     value="{{ $getValue('value') }}"
                 >
 
                 <label class="active" for="value">
-                    Valor R$
+                    Valor R$ <span id="value-required-mark">*</span>
                 </label>
 
             </div>
@@ -1049,11 +1079,13 @@
                     name="monthlypayment"
                     type="number"
                     step="0.01"
+                    min="0"
                     value="{{ $getValue('monthlypayment') }}"
+                    required
                 >
 
                 <label class="active" for="monthlypayment">
-                    Mensalidade R$
+                    Mensalidade R$ *
                 </label>
 
             </div>
@@ -1065,11 +1097,12 @@
                 style="display:none;"
             >
 
+                {{-- Calculada pelo sistema a partir do valor (somente leitura) --}}
                 <input
                     id="quota"
-                    name="quota"
                     type="number"
                     value="{{ $getValue('quota') }}"
+                    readonly
                 >
 
                 <label class="active" for="quota">
@@ -1079,6 +1112,31 @@
             </div>
 
         </div>
+
+        @if($isAproctec)
+
+            <div class="row">
+
+                <div class="input-field col s12 m4">
+
+                    <input
+                        id="admintax"
+                        name="admintax"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value="{{ $getValue('admintax') }}"
+                    >
+
+                    <label class="active" for="admintax">
+                        Taxa administrativa R$
+                    </label>
+
+                </div>
+
+            </div>
+
+        @endif
 
     </div>
 </div>
@@ -1274,7 +1332,7 @@
                         </td>
 
                         <td id="result-fipe-quota">
-                            {{ data_get($fipe, 'Quota', '') }}
+                            {{ $fipeQuotaValue }}
                         </td>
 
                         <td id="result-fipe-reference">
@@ -1333,7 +1391,7 @@
                 <input
                     type="hidden"
                     name="result[quota]"
-                    value="{{ data_get($fipe, 'Quota', 0) }}"
+                    value="{{ $fipeQuotaValue }}"
                 >
 
                 <input
@@ -1356,8 +1414,7 @@
 </div>
 
 
-@if(!$editing)
-
+{{-- Sistema antigo: anexos no cadastro e na edição (veículos com motor) --}}
     <div
         id="annex-section"
         class="col s12"
@@ -1531,7 +1588,6 @@
         </div>
 
     </div>
-@endif
 
 <script>
 document.addEventListener(
@@ -2403,6 +2459,23 @@ document.addEventListener(
 
                 value.readOnly =
                     !noMotor;
+
+                // Sistema antigo: valor obrigatório só para "Sem Motor"
+                value.required =
+                    noMotor;
+            }
+
+            const valueRequiredMark =
+                document.getElementById(
+                    'value-required-mark'
+                );
+
+            if (valueRequiredMark) {
+
+                valueRequiredMark.style.display =
+                    noMotor
+                        ? 'inline'
+                        : 'none';
             }
 
 
@@ -2960,6 +3033,26 @@ document.addEventListener(
                     }
                 );
         }
+
+        /*
+         * ANEXOS INICIAIS
+         * (edição ou retorno com erro de validação)
+         */
+        const initialAnnex =
+            @json($initialAnnex);
+
+        initialAnnex.forEach(
+            function (vehicle) {
+
+                selectedVehicles.set(
+                    vehicle.id,
+                    vehicle
+                );
+            }
+        );
+
+        rebuildSelectedVehicles();
+
 
         /*
          * ESTADO INICIAL DA FIPE

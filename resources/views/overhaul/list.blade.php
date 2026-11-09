@@ -2,193 +2,104 @@
 
 @section('content')
 
-<div class="row">
+<div class="container">
 
-    <div class="col s12">
+    <h4>Vistorias cadastradas</h4>
+    <p>Veja todas as vistorias cadastradas até o momento.</p>
 
-        <h4>Vistorias cadastradas</h4>
+    <div class="card-panel">
 
-        <p class="grey-text">
-            Veja agora todas vistorias cadastradas até o momento.
-        </p>
+        <div class="row">
 
-    </div>
-
-
-    <div class="col s12">
-
-        <div class="card-panel">
-
-            <div class="row">
-
-                {{-- PESQUISA --}}
-                <form
-                    method="GET"
-                    action="{{ route('overhaul.index') }}"
+            <div class="input-field col s12 m5">
+                <input
+                    id="search"
+                    type="search"
+                    value="{{ $filters['search'] ?? '' }}"
+                    placeholder="Pesquisar por placa ou vistoriador"
                 >
-
-                    <div class="input-field col s12 m5">
-
-                        <i class="material-icons prefix">
-                            search
-                        </i>
-
-                        <input
-                            id="search"
-                            name="search"
-                            type="text"
-                            value="{{ $filters['search'] ?? '' }}"
-                        >
-
-                        <label
-                            for="search"
-                            class="{{ !empty($filters['search']) ? 'active' : '' }}"
-                        >
-                            Pesquisar
-                        </label>
-
-                    </div>
-
-
-                    <div class="col s12 m3">
-
-                        <button
-                            type="submit"
-                            class="btn waves-effect waves-light"
-                            style="margin-top: 20px;"
-                        >
-                            <i class="material-icons left">
-                                search
-                            </i>
-
-                            Pesquisar
-                        </button>
-
-                    </div>
-
-
-                    @if(!empty($filters['search']))
-
-                        <div class="col s12 m2">
-
-                            <a
-                                href="{{ route('overhaul.index') }}"
-                                class="btn-flat"
-                                style="margin-top: 20px;"
-                            >
-                                Limpar
-                            </a>
-
-                        </div>
-
-                    @endif
-
-                </form>
-
             </div>
 
+        </div>
 
-            <div class="row">
-
-                <div class="col s12">
-
-                    @if($inspections->count())
-
-                        <ul class="collection">
-
-                            @foreach($inspections as $inspection)
-
-                                <li class="collection-item avatar">
-
-                                    <i class="material-icons circle grey">
-                                        assignment
-                                    </i>
-
-                                    <span class="title">
-
-                                        {{ $inspection->lecturer ?: 'Vistoriador não informado' }}
-
-                                    </span>
-
-
-                                    <p>
-
-                                        <small>Placa</small>
-
-                                        <strong>
-                                            {{ strtoupper($inspection->board ?? '') }}
-                                        </strong>
-
-                                        <br>
-
-                                        <small>Tipo da inspeção</small>
-
-                                        {{ $inspection->descriptioninspection ?? '' }}
-
-                                        <br>
-
-                                        <small>Data</small>
-
-                                        @if($inspection->date)
-
-                                            {{ \Carbon\Carbon::parse($inspection->date)->format('d/m/Y') }}
-
-                                        @endif
-
-                                    </p>
-
-
-                                    <span
-                                        class="secondary-content"
-                                        style="right: 75px;"
-                                    >
-                                        Vistoria Nº
-                                        {{ $inspection->idinspection }}
-                                    </span>
-
-
-                                    <a
-                                        href="{{ route(
-                                            'overhaul.show',
-                                            $inspection->idinspection
-                                        ) }}"
-                                        class="secondary-content"
-                                        title="Visualizar"
-                                    >
-                                        <i class="material-icons">
-                                            visibility
-                                        </i>
-                                    </a>
-
-                                </li>
-
-                            @endforeach
-
-                        </ul>
-
-
-                        <div class="center-align">
-
-                            {{ $inspections->withQueryString()->links() }}
-
-                        </div>
-
-                    @else
-
-                        <p class="center grey-text">
-                            Nenhum registro encontrado.
-                        </p>
-
-                    @endif
-
-                </div>
-
-            </div>
-
+        <div id="overhaul-table-container">
+            @include('overhaul.partials.table')
         </div>
 
     </div>
 
 </div>
 
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    let timer = null;
+
+    const search = document.getElementById('search');
+    const container = document.getElementById('overhaul-table-container');
+
+    search.addEventListener('input', function () {
+        clearTimeout(timer);
+
+        const value = this.value;
+
+        timer = setTimeout(function () {
+            loadInspections(
+                `{{ route('overhaul.index') }}?search=${encodeURIComponent(value)}`
+            );
+        }, 300);
+    });
+
+    document.addEventListener('click', function (event) {
+        const paginationLink = event.target.closest('.pagination a');
+
+        if (!paginationLink || paginationLink.getAttribute('href') === '#!') {
+            return;
+        }
+
+        event.preventDefault();
+        loadInspections(paginationLink.href);
+    });
+
+    function loadInspections(url) {
+        fetch(url, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(function (response) {
+            if (!response.ok) {
+                throw new Error('Erro ao carregar vistorias.');
+            }
+
+            return response.text();
+        })
+        .then(function (html) {
+            container.innerHTML = html;
+        })
+        .catch(function () {
+            M.toast({
+                html: 'Erro ao carregar vistorias.',
+                classes: 'red'
+            });
+        });
+    }
+});
+</script>
+
 @endsection
+
+@if(session('success'))
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    M.toast({ html: @json(session('success')), classes: 'green', displayLength: 4000 });
+});
+</script>
+@endif
+
+@if(session('error'))
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    M.toast({ html: @json(session('error')), classes: 'red', displayLength: 4000 });
+});
+</script>
+@endif

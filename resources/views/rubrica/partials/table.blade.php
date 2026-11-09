@@ -78,6 +78,6 @@
 
 </table>
 
-<div class="center-align">
+<div class="center-align" style="margin-top:20px;">
     {{ $rubricas->appends($filters ?? [])->links('vendor.pagination.default') }}
 </div>

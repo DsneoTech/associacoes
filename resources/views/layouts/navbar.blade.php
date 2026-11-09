@@ -82,7 +82,7 @@
     <li>
 
 
-        <a href="#">
+        <a href="{{ route('profile.show') }}">
 
             <i class="material-icons">
                 person

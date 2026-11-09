@@ -6,8 +6,10 @@ use App\Jobs\AtualizarFipeVeiculoJob;
 use App\Models\Veiculo;
 use App\Repositories\VeiculoRepository;
 use App\Services\Fipe\FipeProviderInterface;
+use App\Services\Fipe\FipeRateLimitException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class VeiculoService
 {
@@ -88,6 +90,13 @@ class VeiculoService
         $vehicle->setAttribute(
             'parents',
             $this->repository->getParentVehicles(
+                $idVehicle
+            )
+        );
+
+        $vehicle->setAttribute(
+            'overhaul',
+            $this->repository->getInspections(
                 $idVehicle
             )
         );
@@ -175,7 +184,11 @@ class VeiculoService
             $data,
             $fipeResult
         ) {
-            $updated = $this->repository->update(
+            /*
+             * O MySQL retorna 0 linhas afetadas quando nada mudou;
+             * a existência do veículo já foi verificada acima.
+             */
+            $this->repository->update(
                 $idVehicle,
                 $this->vehicleData(
                     $data,
@@ -184,29 +197,30 @@ class VeiculoService
                 )
             );
 
+            $updated = true;
+
+            /*
+             * Sistema antigo (Veiculo/Update_put):
+             * - sem motor: não altera FIPE nem anexos;
+             * - com motor: atualiza FIPE e sincroniza anexos;
+             * - não altera a permissão do proprietário.
+             */
             if (
                 (int) ($data['fuel'] ?? 0)
-                === self::FUEL_WITHOUT_FIPE
+                !== self::FUEL_WITHOUT_FIPE
             ) {
-                $this->repository->deleteFipe(
-                    $idVehicle
-                );
-            } elseif ($fipeResult['fipe']) {
-                $this->repository->saveFipe(
+                if ($fipeResult['fipe']) {
+                    $this->repository->saveFipe(
+                        $idVehicle,
+                        $fipeResult['fipe']
+                    );
+                }
+
+                $this->repository->syncLinkedVehicles(
                     $idVehicle,
-                    $fipeResult['fipe']
+                    $data['annex'] ?? []
                 );
             }
-
-            $this->repository->syncLinkedVehicles(
-                $idVehicle,
-                $data['annex'] ?? []
-            );
-
-            $this->repository->updateOwnerPermission(
-                (int) $data['idperson'],
-                self::PERMISSION_ASSOCIATE
-            );
 
             return $updated;
         });
@@ -282,27 +296,19 @@ class VeiculoService
             return false;
         }
 
+        // Sistema antigo (Veiculo/Ativar): desativa o motivo e reativa
+        // o veículo; não altera a permissão do proprietário.
         return DB::transaction(function () use (
-            $idVehicle,
-            $vehicle
+            $idVehicle
         ) {
             $this->repository->disableActiveReasons(
                 $idVehicle
             );
 
-            $restored = $this->repository->changeStatus(
+            return $this->repository->changeStatus(
                 $idVehicle,
                 self::STATUS_ACTIVE
             );
-
-            if ($restored) {
-                $this->repository->updateOwnerPermission(
-                    (int) $vehicle->idperson,
-                    self::PERMISSION_ASSOCIATE
-                );
-            }
-
-            return $restored;
         });
     }
 
@@ -311,6 +317,22 @@ class VeiculoService
     ) {
         return $this->repository->getDisableReason(
             $idVehicle
+        );
+    }
+
+    /**
+     * Contatos do motorista (sistema antigo: Motorista/getContatos).
+     * Retorna null quando a pessoa não é motorista.
+     */
+    public function getMotoristContacts(
+        int $idPerson
+    ): ?array {
+        if (!$this->repository->isMotorist($idPerson)) {
+            return null;
+        }
+
+        return $this->repository->getMotoristContacts(
+            $idPerson
         );
     }
 
@@ -359,9 +381,17 @@ class VeiculoService
             (int) $vehicle->idtypevehicle
         );
 
+        /*
+         * Sistema antigo: ano no formato da API ("2014" -> "2014-3").
+         * O valor salvo em YearModel não é alterado.
+         */
+        $yearId = strlen((string) $fipe->YearModel) < 6
+            ? $fipe->YearModel . '-3'
+            : $fipe->YearModel;
+
         $result = $this->fipeProvider->getByCode(
             $fipe->CodigoFipe,
-            $fipe->YearModel,
+            $yearId,
             $vehicleType
         );
 
@@ -376,30 +406,43 @@ class VeiculoService
             ]);
         }
 
+        /*
+         * Sistema antigo (Fipe_model->Atualiza):
+         * - Preco: valor da FIPE, sem o adicional;
+         * - Adicional: valor em R$ (não é percentual);
+         * - aproctec: 90% = Preco * 0,9 + Adicional; quota = ceil(90% / 10000);
+         * - demais:   90% = (Preco + Adicional) * 0,9; quota = round(90% / 10000).
+         */
         $additional = (float) (
             $fipe->Adicional ?? 0
         );
-
-        if ($additional != 0) {
-            $price += (
-                $price * $additional / 100
-            );
-        }
 
         $price = round(
             $price,
             2
         );
 
-        $priceNinety = round(
-            $price * 0.90,
-            2
-        );
+        if ($this->isAproctec()) {
+            $priceNinety = round(
+                $price * 0.90 + $additional,
+                2
+            );
 
-        $quota = $this->calculateFipeQuota(
-            $priceNinety
-        );
+            $quota = (int) ceil(
+                $priceNinety / 10000
+            );
+        } else {
+            $priceNinety = round(
+                ($price + $additional) * 0.90,
+                2
+            );
 
+            $quota = (int) round(
+                $priceNinety / 10000
+            );
+        }
+
+        // Mantido do sistema novo: sem cobertura não tem quota
         if (!$vehicle->cover) {
             $quota = 0;
         }
@@ -497,15 +540,81 @@ class VeiculoService
         ];
     }
 
-    private function calculateFipeQuota(
-        float $priceNinety
-    ): int {
-        return max(
-            1,
-            (int) round(
-                $priceNinety / 10000
-            )
+    /*
+    |--------------------------------------------------------------------------
+    | Atualização FIPE em lotes (tela "Atualizar FIPE")
+    |--------------------------------------------------------------------------
+    |
+    | Sistema antigo: a tela enviava lotes em sequência e, no fim,
+    | exibia quantos foram atualizados e as placas com erro.
+    | Aqui não depende de fila: cada chamada processa um lote pequeno.
+    */
+
+    public function fipeUpdateSummary(): array
+    {
+        return [
+            'pending' =>
+                $this->repository
+                    ->countVehiclesPendingFipeUpdate(),
+
+            'lastupdate' =>
+                $this->repository
+                    ->getLastFipeUpdate(),
+        ];
+    }
+
+    /**
+     * @param int[] $skipIds veículos que já falharam nesta execução
+     */
+    public function processFipeBatch(
+        int $limit,
+        array $skipIds = []
+    ): array {
+        $vehicles = $this->repository
+            ->getVehiclesPendingFipeUpdate(
+                $limit,
+                $skipIds
+            );
+
+        $success = 0;
+        $errors = [];
+        $stopped = null;
+
+        foreach ($vehicles as $vehicle) {
+            try {
+                $this->updateFipe(
+                    (int) $vehicle->idVeiculo
+                );
+
+                $success++;
+            } catch (FipeRateLimitException $e) {
+                // Limite da API: para e continua em outro momento
+                $stopped = $e->getMessage();
+                break;
+            } catch (Throwable $e) {
+                $errors[] = [
+                    'idvehicle' => (int) $vehicle->idVeiculo,
+                    'board' => strtoupper((string) $vehicle->Placa),
+                    'message' => $e->getMessage(),
+                ];
+            }
+        }
+
+        $skipIds = array_merge(
+            $skipIds,
+            array_column($errors, 'idvehicle')
         );
+
+        return [
+            'successnumber' => $success,
+            'errorboards' => $errors,
+            'stopped' => $stopped,
+            'remaining' =>
+                $this->repository
+                    ->countVehiclesPendingFipeUpdate(
+                        $skipIds
+                    ),
+        ];
     }
 
     private function resolveFipeVehicleType(
@@ -1021,10 +1130,6 @@ class VeiculoService
                     ?? false
                 ),
 
-            'TaxaAdministrativa' =>
-                $data['admintax']
-                ?? null,
-
             'NumeroDiferencial' =>
                 $data['differentialnumber']
                 ?? null,
@@ -1041,6 +1146,16 @@ class VeiculoService
                     ?? false
                 ),
         ];
+
+        /*
+         * Sistema antigo: a taxa administrativa só é gravada
+         * na aproctec. Nas demais associações o valor do banco
+         * não é alterado.
+         */
+        if ($this->isAproctec()) {
+            $vehicle['TaxaAdministrativa'] =
+                $data['admintax'] ?? null;
+        }
 
         if ($creating) {
             $vehicle['DataCadastro'] =
@@ -1113,9 +1228,11 @@ class VeiculoService
     }
 
     private function validateLinkedVehicles(
-        int $idPrincipal,
+        ?int $idPrincipal,
         array $vehicles
     ): void {
+        $annexIds = [];
+
         foreach ($vehicles as $vehicle) {
             $idAnnex = (int) (
                 $vehicle['idvehicle']
@@ -1126,13 +1243,43 @@ class VeiculoService
                 continue;
             }
 
-            if ($idAnnex === $idPrincipal) {
+            if ($idPrincipal && $idAnnex === $idPrincipal) {
                 throw ValidationException::withMessages([
                     'annex' =>
                         'O veículo não pode ser vinculado a ele mesmo.',
                 ]);
             }
+
+            $annexIds[] = $idAnnex;
         }
+
+        /*
+         * Sistema antigo: só podem ser anexados veículos ativos,
+         * sem motor e que não estejam anexados a outro veículo.
+         */
+        $invalid = $this->repository->getInvalidAnnexBoards(
+            $annexIds,
+            $idPrincipal
+        );
+
+        if ($invalid->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'annex' =>
+                    'Veículos indisponíveis para anexo: '
+                    . $invalid->implode(', ')
+                    . '. O anexo deve estar ativo, ser "Sem Motor" e não estar vinculado a outro veículo.',
+            ]);
+        }
+    }
+
+    private function isAproctec(): bool
+    {
+        return strtolower(
+            (string) config(
+                'app.association_name',
+                ''
+            )
+        ) === 'aproctec';
     }
 
     /*
@@ -1278,40 +1425,36 @@ class VeiculoService
                 ?? 0
             );
 
+        /*
+         * Sistema antigo (diretiva fipeCalcule, cadastro/edição):
+         * - aproctec: "Valor Total" = Preco + Adicional;
+         *   quota = parte inteira de (total / 10000) + 1;
+         * - demais: 90% = (Preco + Adicional) * 0,9;
+         *   quota = round(90% / 10000).
+         */
         $total =
             $price + $additional;
 
-        $priceNinety =
-            $total * 0.90;
+        if ($this->isAproctec()) {
 
-        $association =
-            strtolower(
-                (string) config(
-                    'app.association_name',
-                    ''
-                )
-            );
-
-        if ($association === 'aproctec') {
+            $priceNinety =
+                round($total, 2);
 
             $quota =
-                (int) ceil(
+                (int) floor(
                     $total / 10000
-                );
+                ) + 1;
 
         } else {
+
+            $priceNinety =
+                round($total * 0.90, 2);
 
             $quota =
                 (int) round(
                     $priceNinety / 10000
                 );
         }
-
-        $quota =
-            max(
-                1,
-                $quota
-            );
 
         return [
             'fipe_codigo' =>

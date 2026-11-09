@@ -45,6 +45,12 @@
                 </div>
             @endif
 
+            @if (session('success'))
+                <div class="green-text center-align" style="margin-bottom:15px;">
+                    {{ session('success') }}
+                </div>
+            @endif
+
             <div class="row">
                 <form class="col s12" method="POST" action="{{ route('login.authenticate') }}">
                     @csrf

@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Models\Contato;
 use App\Models\Fipe;
 use App\Models\Veiculo;
 use App\Models\VinculaVeiculo;
@@ -49,11 +50,22 @@ class VeiculoRepository
             )
 
             // MOTORISTA
-            ->leftJoin(
-                'tb_Motorista',
-                'tb_Motorista.idVeiculo',
+            // Sistema antigo: um único motorista por veículo (subselect).
+            // Usa o primeiro motorista do veículo para não duplicar linhas.
+            ->leftJoinSub(
+                DB::table('tb_Motorista')
+                    ->selectRaw('idVeiculo, MIN(idMotorista) as idMotorista')
+                    ->groupBy('idVeiculo'),
+                'MotoristaVeiculo',
+                'MotoristaVeiculo.idVeiculo',
                 '=',
                 'tb_Veiculo.idVeiculo'
+            )
+            ->leftJoin(
+                'tb_Motorista',
+                'tb_Motorista.idMotorista',
+                '=',
+                'MotoristaVeiculo.idMotorista'
             )
             ->leftJoin(
                 'tb_Pessoa as PessoaMotorista',
@@ -61,16 +73,18 @@ class VeiculoRepository
                 '=',
                 'tb_Motorista.idPessoa'
             )
-            ->leftJoin(
-                'tb_PessoaF as PessoaFMotorista',
-                'PessoaFMotorista.idPessoa',
-                '=',
-                'PessoaMotorista.idPessoa'
-            )
 
             ->where(
                 'tb_Veiculo.Status',
                 $status
+            )
+
+            // Sistema antigo: veículos ativos só de proprietários ativos
+            ->when(
+                $status === 1,
+                function ($query) {
+                    $query->where('tb_Pessoa.Status', 1);
+                }
             )
 
             ->when(
@@ -122,8 +136,9 @@ class VeiculoRepository
                                 'like',
                                 "%{$search}%"
                             )
+                            // O sobrenome do motorista fica em tb_Motorista
                             ->orWhere(
-                                'PessoaFMotorista.Sobrenome',
+                                'tb_Motorista.Sobrenome',
                                 'like',
                                 "%{$search}%"
                             );
@@ -170,7 +185,7 @@ class VeiculoRepository
                 // MOTORISTA
                 'tb_Motorista.idPessoa as idPessoaMotorist',
                 'PessoaMotorista.Nome as motoristName',
-                'PessoaFMotorista.Sobrenome as motoristLastname',
+                'tb_Motorista.Sobrenome as motoristLastname',
             ])
 
             ->orderBy('tb_Veiculo.Placa')
@@ -198,6 +213,12 @@ class VeiculoRepository
                 'tb_TipoVeiculo.idTipoVeiculo',
                 '=',
                 'tb_Veiculo.idTipoVeiculo'
+            )
+            ->leftJoin(
+                'tb_MarcaVeiculo',
+                'tb_MarcaVeiculo.idMarcaVeiculo',
+                '=',
+                'tb_ModeloVeiculo.idMarcaVeiculo'
             )
             ->leftJoin(
                 'tb_Cidade',
@@ -298,6 +319,9 @@ class VeiculoRepository
 
                 'tb_ModeloVeiculo.Descricao as descriptionmodelvehicle',
                 'tb_TipoVeiculo.Descricao as descriptiontypevehicle',
+
+                'tb_MarcaVeiculo.idMarcaVeiculo as idbrandvehicle',
+                'tb_MarcaVeiculo.Descricao as descriptionbrandvehicle',
 
                 'tb_Pessoa.Nome as firstname',
                 'tb_Pessoa.TipoPessoa as typeperson',
@@ -487,39 +511,19 @@ class VeiculoRepository
             ]);
     }
 
+    /**
+     * Sistema antigo (Fipe_model->Atualiza): todos os registros de
+     * tb_Fipe de veículos ativos. Os sem código/ano entram e são
+     * listados como erro ("falta informação").
+     *
+     * Diferenças: ignora "Sem Motor" (quota vem do valor) e o que
+     * já foi atualizado no mês (a FIPE é mensal).
+     */
     public function getVehiclesPendingFipeUpdate(
-        int $limit
+        int $limit,
+        array $skipIds = []
     ) {
-        return Veiculo::query()
-            ->join(
-                'tb_Fipe',
-                'tb_Fipe.idVeiculo',
-                '=',
-                'tb_Veiculo.idVeiculo'
-            )
-            ->where(
-                'tb_Veiculo.Status',
-                1
-            )
-            ->whereNotNull(
-                'tb_Fipe.CodigoFipe'
-            )
-            ->where(
-                'tb_Fipe.CodigoFipe',
-                '!=',
-                ''
-            )
-            ->where(function ($query) {
-                $query
-                    ->whereNull(
-                        'tb_Fipe.UltimaAtualizacao'
-                    )
-                    ->orWhereDate(
-                        'tb_Fipe.UltimaAtualizacao',
-                        '<',
-                        now()->startOfMonth()
-                    );
-            })
+        return $this->pendingFipeQuery($skipIds)
             ->select([
                 'tb_Veiculo.idVeiculo',
                 'tb_Veiculo.Placa',
@@ -535,6 +539,60 @@ class VeiculoRepository
             )
             ->limit($limit)
             ->get();
+    }
+
+    public function countVehiclesPendingFipeUpdate(
+        array $skipIds = []
+    ): int {
+        return $this->pendingFipeQuery($skipIds)
+            ->distinct()
+            ->count('tb_Veiculo.idVeiculo');
+    }
+
+    public function getLastFipeUpdate(): ?string
+    {
+        return DB::table('tb_Fipe')
+            ->max('UltimaAtualizacao');
+    }
+
+    private function pendingFipeQuery(
+        array $skipIds = []
+    ) {
+        return Veiculo::query()
+            ->join(
+                'tb_Fipe',
+                'tb_Fipe.idVeiculo',
+                '=',
+                'tb_Veiculo.idVeiculo'
+            )
+            ->where(
+                'tb_Veiculo.Status',
+                1
+            )
+            // Combustível nulo (registros antigos) também entra
+            ->where(function ($query) {
+                $query
+                    ->whereNull('tb_Veiculo.Combustivel')
+                    ->orWhere('tb_Veiculo.Combustivel', '!=', 6);
+            })
+            ->when(
+                !empty($skipIds),
+                fn ($query) => $query->whereNotIn(
+                    'tb_Veiculo.idVeiculo',
+                    array_map('intval', $skipIds)
+                )
+            )
+            ->where(function ($query) {
+                $query
+                    ->whereNull(
+                        'tb_Fipe.UltimaAtualizacao'
+                    )
+                    ->orWhereDate(
+                        'tb_Fipe.UltimaAtualizacao',
+                        '<',
+                        now()->startOfMonth()
+                    );
+            });
     }
 
     /*
@@ -569,6 +627,7 @@ class VeiculoRepository
                 'tb_Veiculo.Placa as board',
                 'tb_Veiculo.Chassi as frame',
                 'tb_Veiculo.Renavan as renavan',
+                'tb_Veiculo.Status as status',
 
                 'tb_TipoVeiculo.Descricao as descriptiontypevehicle',
             ])
@@ -708,6 +767,104 @@ class VeiculoRepository
             ->first();
     }
 
+    /**
+     * Vistorias do veículo (sistema antigo: Veiculo_model->getVistorias).
+     * Só retorna vistorias de veículos ativos.
+     */
+    public function getInspections(
+        int $idVehicle
+    ) {
+        return DB::table('tb_Vistoria')
+            ->join(
+                'tb_Veiculo',
+                'tb_Veiculo.idVeiculo',
+                '=',
+                'tb_Vistoria.idVeiculo'
+            )
+            ->where(
+                'tb_Vistoria.idVeiculo',
+                $idVehicle
+            )
+            ->where(
+                'tb_Veiculo.Status',
+                1
+            )
+            ->orderBy(
+                'tb_Vistoria.idVistoria'
+            )
+            ->select([
+                'tb_Vistoria.idVistoria as idinspection',
+            ])
+            ->get();
+    }
+
+    /**
+     * Placas dos veículos que não podem ser anexados:
+     * inativos, com motor ou já anexados a outro veículo.
+     */
+    public function getInvalidAnnexBoards(
+        array $annexIds,
+        ?int $idPrincipal = null
+    ) {
+        if (empty($annexIds)) {
+            return collect();
+        }
+
+        $valid = $this->getAvailableLinkedVehicles($idPrincipal)
+            ->pluck('idvehicle')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $invalidIds = array_diff(
+            array_map('intval', $annexIds),
+            $valid
+        );
+
+        if (empty($invalidIds)) {
+            return collect();
+        }
+
+        return DB::table('tb_Veiculo')
+            ->whereIn('idVeiculo', $invalidIds)
+            ->pluck('Placa')
+            ->map(fn ($board) => strtoupper((string) $board));
+    }
+
+    public function isMotorist(
+        int $idPerson
+    ): bool {
+        return DB::table('tb_Motorista')
+            ->where('idPessoa', $idPerson)
+            ->exists();
+    }
+
+    public function getMotoristContacts(
+        int $idPerson
+    ): array {
+        return Contato::query()
+            ->where('idPessoa', $idPerson)
+            ->orderBy('idContato')
+            ->get()
+            ->map(function ($contact) {
+                return [
+                    'idcontact' => $contact->idContato,
+                    'typecontact' => (string) $contact->TipoContato,
+                    'typenum' => (string) $contact->TipoTelefone,
+                    'number' => $contact->Numero,
+                    'obs' => $contact->Observacao,
+                    'name' => $contact->Nome,
+                    'office' => $contact->CargoFuncao,
+                    'email' => $contact->Email,
+                ];
+            })
+            ->toArray();
+    }
+
+    /**
+     * Sistema antigo: veículos ativos, sem motor (Combustivel 6)
+     * e que não estejam anexados a outro veículo. Na edição, os
+     * anexos do próprio veículo continuam disponíveis.
+     */
     public function getAvailableLinkedVehicles(
         ?int $idVehicle = null
     ) {
@@ -720,6 +877,23 @@ class VeiculoRepository
             )
             ->where('tb_Veiculo.Status', 1)
             ->where('tb_Veiculo.Combustivel', 6)
+            ->whereNotExists(function ($query) use ($idVehicle) {
+                $query
+                    ->select(DB::raw(1))
+                    ->from('tb_VinculaVeiculo')
+                    ->whereColumn(
+                        'tb_VinculaVeiculo.idAnexo',
+                        'tb_Veiculo.idVeiculo'
+                    )
+                    ->when(
+                        $idVehicle,
+                        fn ($q) => $q->where(
+                            'tb_VinculaVeiculo.idPrincipal',
+                            '!=',
+                            $idVehicle
+                        )
+                    );
+            })
             ->when(
                 $idVehicle,
                 fn ($query) =>

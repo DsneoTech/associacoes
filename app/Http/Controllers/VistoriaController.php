@@ -29,6 +29,16 @@ class VistoriaController extends Controller
                 15
             );
 
+        if ($request->ajax()) {
+            return view(
+                'overhaul.partials.table',
+                compact(
+                    'inspections',
+                    'filters'
+                )
+            );
+        }
+
         return view(
             'overhaul.list',
             compact(

@@ -59,6 +59,6 @@
 
 </table>
 
-<div class="center-align">
+<div class="center-align" style="margin-top:20px;">
     {{ $subrubricas->appends($filters)->links('vendor.pagination.default') }}
 </div>
